@@ -10704,6 +10704,7 @@ document.addEventListener('click',function(ev){const t=ev.target.closest('[data-
 .grx-result{background:var(--paper-2);border:1px solid var(--accent);border-radius:14px;padding:16px;text-align:center;margin:18px 0}
 .grx-result h2{margin:0 0 6px}.grx-result p{line-height:1.7}
 @media(max-width:480px){.grx-topic{padding:11px}.grx-topic-right{gap:5px}.grx-open{font-size:11px}.grx-topic-info strong{font-size:14px}}
+.grx-audio-btn:focus-visible,.grx-en:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.grx-audio-btn:active{transform:scale(.98)}
 </style>
 
 
@@ -10760,6 +10761,43 @@ function getExamples(g){
  if(d.extra)arr.push(d.extra);
  return arr.slice(0,4);
 }
+function speakArabic(text){
+ const t=String(text||'').trim();if(!t)return;
+ if(!('speechSynthesis' in window)){toast('صوت الشرح العربي غير متاح في هذا الإصدار من الجهاز');return;}
+ try{
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(t);u.lang='ar-SA';u.rate=.88;u.pitch=1;
+  const voices=speechSynthesis.getVoices()||[];
+  u.voice=voices.find(v=>/^ar(-|_)/i.test(v.lang)&&/sa|arab/i.test(v.lang+' '+v.name))||voices.find(v=>/^ar(-|_)/i.test(v.lang))||null;
+  u.onerror=()=>toast('تعذّر تشغيل صوت الشرح. تحقق من توفر صوت اللغة العربية في الجهاز.');
+  speechSynthesis.speak(u);
+ }catch(e){toast('تعذّر تشغيل صوت الشرح العربي');}
+}
+function grammarSpeechButton(text,arabic){
+ const b=el('button','grx-audio-btn',arabic?'🔊 استمع للشرح':'🔊 استمع للجملة');
+ b.type='button';b.style.cssText='border:1px solid var(--line);background:var(--paper-2);color:var(--ink);border-radius:9px;padding:7px 11px;margin:7px 0;font:inherit;font-size:13px;cursor:pointer';
+ b.addEventListener('click',()=>arabic?speakArabic(text):(window.speak?window.speak(text):toast('الصوت الإنجليزي غير متاح')));
+ return b;
+}
+function showGrammarMeaning(text){
+ let old=document.getElementById('grx-meaning-pop');if(old)old.remove();
+ const pop=el('div','grx-meaning-pop');
+ pop.id='grx-meaning-pop';
+ pop.style.cssText='position:fixed;z-index:99999;inset:auto 14px 18px;padding:16px;background:var(--paper);color:var(--ink);border:2px solid var(--accent);border-radius:14px;box-shadow:0 8px 35px #0004;max-width:620px;margin:auto;line-height:1.9';
+ const p=el('p','',text);p.style.margin='0 0 10px';
+ const actions=el('div','');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap';
+ const audio=grammarSpeechButton(text,true),close=el('button','grx-audio-btn','إغلاق');close.type='button';close.style.cssText=audio.style.cssText;close.onclick=()=>pop.remove();
+ actions.append(audio,close);pop.append(p,actions);document.body.append(pop);
+}
+function attachGrammarExampleAudio(node,english,arabic){
+ node.style.cursor='pointer';node.setAttribute('role','button');node.setAttribute('tabindex','0');
+ node.title='اضغط لسماع الجملة، واضغط مطولاً لمعرفة معناها';
+ let timer=null,long=false;
+ node.addEventListener('pointerdown',()=>{long=false;timer=setTimeout(()=>{long=true;showGrammarMeaning(arabic);},520);});
+ ['pointerup','pointerleave','pointercancel'].forEach(ev=>node.addEventListener(ev,()=>{if(timer)clearTimeout(timer);timer=null;}));
+ node.addEventListener('click',ev=>{if(long){ev.preventDefault();ev.stopPropagation();long=false;return;}if(window.speak)window.speak(english);});
+ node.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();if(window.speak)window.speak(english);}});
+}
 function renderLesson(){
  const page=$('#page');page.textContent='';
  const g=current,d=D[g[1]]||{};
@@ -10768,25 +10806,40 @@ function renderLesson(){
  page.append(el('h1','',g[2]));
  page.append(el('p','grx-ar-title',g[3]));
  page.append(el('div','grx-open-note','🔓 هذا الدرس مفتوح مباشرة، ولا يشترط اجتياز أي اختبار سابق.'));
- page.append(section('1. ما القاعدة؟',el('p','grx-paragraph',d.intro||g[4])));
- page.append(section('2. متى نستخدمها؟',list(d.uses||[])));
- page.append(section('3. كيف نكوّن الجملة؟',list(d.form||g[6]||[])));
+ const intro=d.intro||g[4]||'هذه القاعدة تساعدك على تكوين جملة صحيحة باللغة الإنجليزية.';
+ const uses=d.uses||[];
+ const forms=d.form||g[6]||[];
+ const simple=el('div','');
+ simple.append(el('p','grx-paragraph','سنبدأ من الصفر. لا تحفظ القاعدة الآن؛ افهم الفكرة أولاً، ثم انظر إلى المثال.'));
+ simple.append(el('p','grx-paragraph',intro));
+ simple.append(grammarSpeechButton(intro+' . '+uses.join(' . ')+' . '+forms.join(' . '),true));
+ page.append(section('1. شرح مبسّط من الصفر',simple));
+ const useBox=el('div','');
+ useBox.append(list(uses));
+ if(uses.length)useBox.append(grammarSpeechButton(uses.join(' . '),true));
+ page.append(section('2. متى أستخدم هذه القاعدة؟',useBox));
+ const formBox=el('div','');
+ forms.forEach((f,i)=>{const line=el('div','grx-example');line.style.display='block';line.append(el('div','grx-paragraph',(i+1)+'. '+f),grammarSpeechButton(f,true));formBox.append(line);});
+ page.append(section('3. كيف أركّب الجملة خطوة خطوة؟',formBox));
  const ex=el('div','grx-examples');
- getExamples(g).forEach((x,i)=>{const row=el('div','grx-example'),txt=el('div','');txt.append(el('div','grx-en',x[0]),el('div','grx-ar',x[1]));row.append(el('span','grx-num',String(i+1)),txt);ex.append(row);});
- page.append(section('4. أمثلة صحيحة مع الترجمة',ex));
+ getExamples(g).forEach((x,i)=>{
+  const row=el('div','grx-example'),txt=el('div','');
+  const en=el('div','grx-en',x[0]),ar=el('div','grx-ar',x[1]);
+  attachGrammarExampleAudio(en,x[0],x[1]);txt.append(en,ar,grammarSpeechButton(x[0],false));
+  row.append(el('span','grx-num',String(i+1)),txt);ex.append(row);
+ });
+ page.append(section('4. أمثلة تسمعها وتفهم معناها',ex));
  const errors=el('div','grx-errors');
- (d.errors||[]).forEach((x,i)=>{const row=el('div','grx-error');row.append(el('div','grx-wrong','✗ '+x[0]),el('div','grx-correct','✓ '+x[1]),el('p','grx-why','لماذا؟ '+x[2]));errors.append(row);});
- page.append(section('5. أمثلة خاطئة وتصحيحها بالتفصيل',errors));
- page.append(section('6. مقارنة وملاحظات مهمة',list(g[6]||[])));
- page.append(section('7. نقاط دقيقة يجب الانتباه لها',list(d.notes||[
-  'انتبه إلى معنى الجملة والسياق، وليس إلى كلمة واحدة فقط.',
-  'راجع شكل الفعل المساعد ومطابقته للفاعل والزمن.',
-  'قارن المثال الصحيح بالخطأ لتعرف سبب اختيار التركيب.'
- ])));
+ (d.errors||[]).forEach((x,i)=>{
+  const row=el('div','grx-error');row.append(el('div','grx-wrong','✗ '+x[0]),el('div','grx-correct','✓ '+x[1]),el('p','grx-why','لماذا؟ '+x[2]),grammarSpeechButton(x[1],false));errors.append(row);
+ });
+ page.append(section('5. أخطاء شائعة وتصحيحها',errors));
+ page.append(section('6. قارن ولاحظ الفرق',list(g[6]||[])));
+ const notes=d.notes||['اقرأ المثال الإنجليزي ثم اسمعه أكثر من مرة.','لاحظ ترتيب الكلمات ولا تغيّره عشوائياً.','جرّب تكوين جملة من حياتك باستخدام القاعدة.'];
+ page.append(section('7. تذكّر هذه النقاط',list(notes)));
  const call=el('div','grx-test-callout');call.append(el('strong','','اختبار إتقان القاعدة'),el('p','','15 سؤالاً متنوعاً: اختيار من متعدد، صح وخطأ، ترتيب كلمات، وترجمة في الاتجاهين.'),btn('ابدأ الاختبار · 15 سؤالاً','btn primary',startQuiz));
  page.append(call);
-}
-function startQuiz(){
+}function startQuiz(){
  const g=current,d=D[g[1]]||{},examples=getExamples(g);
  const samples=shuffle(examples.map(x=>[String(x[0]).split('→').pop().trim(),String(x[1]).split('←').pop().trim()])).slice(0,3);
  const qs=[];
