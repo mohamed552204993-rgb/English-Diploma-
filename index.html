@@ -10827,14 +10827,25 @@ function renderLesson(){
  const formBox=el('div','');
  forms.forEach((f,i)=>{const line=el('div','grx-example');line.style.display='block';line.append(el('div','grx-paragraph',(i+1)+'. '+f),grammarSpeechButton(f,true));formBox.append(line);});
  page.append(section('3. كيف أركّب الجملة خطوة خطوة؟',formBox));
+ // Worked examples: teach the learner how to choose, not merely what to memorise.
+ const guided=el('div','');
+ (g[7]||[]).slice(0,3).forEach((q,i)=>{
+  const item=el('div','grx-example');item.style.display='block';
+  const prompt=el('p','grx-paragraph','مثال '+(i+1)+': '+q[0]);prompt.style.fontWeight='700';item.append(prompt);
+  const answer=el('p','grx-paragraph','الإجابة الصحيحة: '+q[1][q[3]||0]);answer.style.marginTop='7px';answer.style.color='var(--good)';item.append(answer);
+  const reason=el('p','grx-paragraph','فكّر هكذا: '+q[2]);reason.style.marginTop='6px';item.append(reason);
+  item.append(grammarSpeechButton('مثال '+(i+1)+'. '+q[0]+'. الإجابة الصحيحة: '+q[1][q[3]||0]+'. '+q[2],true));
+  guided.append(item);
+ });
+ if((g[7]||[]).length)page.append(section('4. تعلّم كيف تختار الإجابة بنفسك',guided));
  const ex=el('div','grx-examples');
  getExamples(g).forEach((x,i)=>{
   const row=el('div','grx-example'),txt=el('div','');
   const en=el('div','grx-en',x[0]),ar=el('div','grx-ar',x[1]);
-  attachGrammarExampleAudio(en,x[0],x[1]);txt.append(en,ar,grammarSpeechButton(x[0],false));
+  attachGrammarExampleAudio(en,x[0],x[1],intro);txt.append(en,ar,grammarSpeechButton(x[0],false));
   row.append(el('span','grx-num',String(i+1)),txt);ex.append(row);
  });
- page.append(section('4. أمثلة تسمعها وتفهم معناها',ex));
+ page.append(section('5. أمثلة تسمعها وتفهم معناها',ex));
  const errors=el('div','grx-errors');
  (d.errors||[]).forEach((x,i)=>{
   const row=el('div','grx-error'),wrong=el('div','grx-wrong','✗ '+x[0]),correct=el('div','grx-correct','✓ '+x[1]);
@@ -10842,10 +10853,10 @@ function renderLesson(){
   attachGrammarExampleAudio(correct,x[1],'هذه هي الصياغة الصحيحة. '+x[2],x[2]);
   row.append(wrong,correct,el('p','grx-why','لماذا؟ '+x[2]),grammarSpeechButton(x[1],false));errors.append(row);
  });
- page.append(section('5. أخطاء شائعة وتصحيحها',errors));
- page.append(section('6. قارن ولاحظ الفرق',list(g[6]||[])));
+ page.append(section('6. أخطاء شائعة وتصحيحها',errors));
+ page.append(section('7. قارن ولاحظ الفرق',list(g[6]||[])));
  const notes=d.notes||['اقرأ المثال الإنجليزي ثم اسمعه أكثر من مرة.','لاحظ ترتيب الكلمات ولا تغيّره عشوائياً.','جرّب تكوين جملة من حياتك باستخدام القاعدة.'];
- page.append(section('7. تذكّر هذه النقاط',list(notes)));
+ page.append(section('8. تذكّر هذه النقاط',list(notes)));
  const call=el('div','grx-test-callout');call.append(el('strong','','اختبار إتقان القاعدة'),el('p','','15 سؤالاً متنوعاً: اختيار من متعدد، صح وخطأ، ترتيب كلمات، وترجمة في الاتجاهين.'),btn('ابدأ الاختبار · 15 سؤالاً','btn primary',startQuiz));
  page.append(call);
 }function startQuiz(){
