@@ -10779,24 +10779,25 @@ function grammarSpeechButton(text,arabic){
  b.addEventListener('click',()=>arabic?speakArabic(text):(window.speak?window.speak(text):toast('الصوت الإنجليزي غير متاح')));
  return b;
 }
-function showGrammarMeaning(text){
+function showGrammarMeaning(text,english,why){
  let old=document.getElementById('grx-meaning-pop');if(old)old.remove();
- const pop=el('div','grx-meaning-pop');
- pop.id='grx-meaning-pop';
- pop.style.cssText='position:fixed;z-index:99999;inset:auto 14px 18px;padding:16px;background:var(--paper);color:var(--ink);border:2px solid var(--accent);border-radius:14px;box-shadow:0 8px 35px #0004;max-width:620px;margin:auto;line-height:1.9';
- const p=el('p','',text);p.style.margin='0 0 10px';
+ const pop=el('div','grx-meaning-pop');pop.id='grx-meaning-pop';
+ pop.style.cssText='position:fixed;z-index:99999;inset:auto 14px 18px;padding:16px;background:var(--paper);color:var(--ink);border:2px solid var(--accent);border-radius:14px;box-shadow:0 8px 35px #0004;max-width:620px;margin:auto;line-height:1.9;max-height:70vh;overflow:auto';
+ if(english){const en=el('div','grx-en',english);en.style.marginBottom='8px';pop.append(en);}
+ const p=el('p','',text);p.style.margin='0 0 8px';pop.append(p);
+ if(why){const w=el('p','', 'لماذا؟ '+why);w.style.cssText='margin:0 0 10px;color:var(--muted)';pop.append(w);}
  const actions=el('div','');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap';
  const audio=grammarSpeechButton(text,true),close=el('button','grx-audio-btn','إغلاق');close.type='button';close.style.cssText=audio.style.cssText;close.onclick=()=>pop.remove();
- actions.append(audio,close);pop.append(p,actions);document.body.append(pop);
+ actions.append(audio,close);pop.append(actions);document.body.append(pop);
 }
-function attachGrammarExampleAudio(node,english,arabic){
+function attachGrammarExampleAudio(node,english,arabic,why){
  node.style.cursor='pointer';node.setAttribute('role','button');node.setAttribute('tabindex','0');
- node.title='اضغط لسماع الجملة، واضغط مطولاً لمعرفة معناها';
- let timer=null,long=false;
- node.addEventListener('pointerdown',()=>{long=false;timer=setTimeout(()=>{long=true;showGrammarMeaning(arabic);},520);});
+ node.title='ضغطة واحدة: استمع للجملة. ضغطة مطوّلة: المعنى وسبب الاستخدام';
+ let timer=null,long=false,ignoreClick=false;
+ node.addEventListener('pointerdown',()=>{long=false;ignoreClick=false;timer=setTimeout(()=>{long=true;ignoreClick=true;showGrammarMeaning(arabic,english,why);},520);});
  ['pointerup','pointerleave','pointercancel'].forEach(ev=>node.addEventListener(ev,()=>{if(timer)clearTimeout(timer);timer=null;}));
- node.addEventListener('click',ev=>{if(long){ev.preventDefault();ev.stopPropagation();long=false;return;}if(window.speak)window.speak(english);});
- node.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();if(window.speak)window.speak(english);}});
+ node.addEventListener('click',ev=>{if(ignoreClick||long){ev.preventDefault();ev.stopPropagation();ignoreClick=false;long=false;return;}if(window.speak)window.speak(english);else if(typeof speak==='function')speak(english);});
+ node.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();if(window.speak)window.speak(english);else if(typeof speak==='function')speak(english);}});
 }
 function renderLesson(){
  const page=$('#page');page.textContent='';
@@ -10809,8 +10810,13 @@ function renderLesson(){
  const intro=d.intro||g[4]||'هذه القاعدة تساعدك على تكوين جملة صحيحة باللغة الإنجليزية.';
  const uses=d.uses||[];
  const forms=d.form||g[6]||[];
+ const beginner=el('div','');
+ beginner.append(el('p','grx-paragraph','قبل القاعدة، تذكّر أن الجملة الإنجليزية غالباً تتكوّن من: شخص أو شيء نتحدث عنه (الفاعل) + كلمة تخبرنا ماذا يفعل أو كيف حاله (الفعل).'));
+ beginner.append(el('p','grx-paragraph','مثال: I work. معناها: أنا أعمل. I هو الشخص، وwork هو الفعل. لا تقلق إذا كانت هذه الكلمات جديدة؛ سنشرحها داخل الأمثلة خطوة خطوة.'));
+ beginner.append(grammarSpeechButton('قبل القاعدة، تذكّر أن الجملة الإنجليزية غالباً تتكوّن من فاعل وفعل. مثال: I work. معناها: أنا أعمل.',true));
+ page.append(section('قبل أن نبدأ: كيف تتكوّن الجملة؟',beginner));
  const simple=el('div','');
- simple.append(el('p','grx-paragraph','سنبدأ من الصفر. لا تحفظ القاعدة الآن؛ افهم الفكرة أولاً، ثم انظر إلى المثال.'));
+ simple.append(el('p','grx-paragraph','سنبدأ من الصفر. لا تحفظ القاعدة الآن؛ افهم الفكرة أولاً، ثم انظر إلى المثال. كل فكرة في سطر مستقل، ثم يأتي المثال في السطر التالي.'));
  simple.append(el('p','grx-paragraph',intro));
  simple.append(grammarSpeechButton(intro+' . '+uses.join(' . ')+' . '+forms.join(' . '),true));
  page.append(section('1. شرح مبسّط من الصفر',simple));
@@ -10831,7 +10837,10 @@ function renderLesson(){
  page.append(section('4. أمثلة تسمعها وتفهم معناها',ex));
  const errors=el('div','grx-errors');
  (d.errors||[]).forEach((x,i)=>{
-  const row=el('div','grx-error');row.append(el('div','grx-wrong','✗ '+x[0]),el('div','grx-correct','✓ '+x[1]),el('p','grx-why','لماذا؟ '+x[2]),grammarSpeechButton(x[1],false));errors.append(row);
+  const row=el('div','grx-error'),wrong=el('div','grx-wrong','✗ '+x[0]),correct=el('div','grx-correct','✓ '+x[1]);
+  attachGrammarExampleAudio(wrong,x[0],'هذه صياغة غير صحيحة. '+x[2],x[2]);
+  attachGrammarExampleAudio(correct,x[1],'هذه هي الصياغة الصحيحة. '+x[2],x[2]);
+  row.append(wrong,correct,el('p','grx-why','لماذا؟ '+x[2]),grammarSpeechButton(x[1],false));errors.append(row);
  });
  page.append(section('5. أخطاء شائعة وتصحيحها',errors));
  page.append(section('6. قارن ولاحظ الفرق',list(g[6]||[])));
