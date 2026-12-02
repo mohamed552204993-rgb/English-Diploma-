@@ -7324,196 +7324,6 @@ window.__G.push(
 })();
 </script>
 
-<script id="grammar-upgrade-2026-12">
-/* Grammar upgrade: beginner-friendly lesson view, sentence audio/long-press help,
-   and a varied 12+ question practice set. Keeps the existing G data and progress. */
-(function(){
-  if (!window.__G || typeof render !== 'function') return;
-  const G = window.__G;
-  const previousRender = render;
-  const scoreStore = () => { if (!S.gram) S.gram = {}; return S.gram; };
-  let selectedLevel = 'A1';
-  let selectedTopic = null;
-  let answers = Object.create(null);
-
-  function sayEnglish(text){
-    if (!('speechSynthesis' in window) || !text) {
-      if (typeof toast === 'function') toast('الصوت غير متاح في هذا المتصفح حالياً');
-      return;
-    }
-    try {
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = 'en-US';
-      utterance.rate = 0.88;
-      utterance.pitch = 1;
-      window.speechSynthesis.speak(utterance);
-    } catch(e) {
-      if (typeof toast === 'function') toast('تعذّر تشغيل الصوت');
-    }
-  }
-
-  function attachSentenceHelp(element, english, arabic, rule){
-    let holdTimer = null;
-    let longPressed = false;
-    const detail = h('div',{class:'wp-r',style:'margin:6px 0 12px;line-height:1.9;display:none'});
-    detail.append(
-      h('b',{},'المعنى: '), h('span',{},arabic || 'راجع ترجمة المثال أعلاه.'),
-      h('br',{}), h('b',{},'لماذا قيلت؟ '),
-      h('span',{},'هذه الجملة مثال على قاعدة «'+(selectedTopic ? selectedTopic[2] : 'القواعد')+'». '+String(rule||'لاحظ تركيب الجملة والكلمات المستخدمة فيها.').replace(/<[^>]*>/g,' ').slice(0,500))
-    );
-    element.after(detail);
-    const clear = () => { if (holdTimer) clearTimeout(holdTimer); holdTimer=null; };
-    element.addEventListener('pointerdown',()=>{
-      longPressed=false;
-      clear();
-      holdTimer=setTimeout(()=>{
-        longPressed=true;
-        detail.style.display='block';
-      },550);
-    });
-    ['pointerup','pointerleave','pointercancel'].forEach(name=>element.addEventListener(name,clear));
-    element.addEventListener('contextmenu',e=>e.preventDefault());
-    element.addEventListener('click',()=>{
-      if(longPressed){ longPressed=false; return; }
-      sayEnglish(english);
-    });
-    element.style.cursor='pointer';
-    element.title='اضغط للنطق، واضغط مطولاً للمعنى وسبب الاستخدام';
-    element.setAttribute('aria-label',english+'؛ اضغط للنطق واضغط مطولاً للشرح');
-  }
-
-  function shuffleOptions(sentence){
-    const words=String(sentence||'').trim().split(/\s+/);
-    if(words.length<3) return [sentence, words.slice().reverse().join(' '), words.slice(1).concat(words[0]).join(' ')];
-    const reversed=words.slice().reverse().join(' ');
-    const rotated=words.slice(2).concat(words.slice(0,2)).join(' ');
-    return [...new Set([sentence,reversed,rotated])];
-  }
-
-  function buildQuiz(topic){
-    const examples=Array.isArray(topic[5])?topic[5].filter(x=>x&&x[0]&&x[1]):[];
-    const base=Array.isArray(topic[7])?topic[7]:[];
-    const quiz=[];
-    base.forEach((q,i)=>{
-      if(q&&Array.isArray(q[1])&&q[1].length>=2)
-        quiz.push({kind:'اختيار من متعدد',prompt:q[0],options:q[1],correct:0,why:q[2]||'راجع شرح القاعدة ثم جرّب مرة أخرى.'});
-    });
-    if(examples.length){
-      examples.slice(0,2).forEach((ex,i)=>{
-        const wrongTranslation=(examples[(i+1)%examples.length]||[])[1] || 'هذه ليست ترجمة الجملة.';
-        quiz.push({kind:'صح أم خطأ',prompt:'هل هذه الترجمة صحيحة؟\n'+ex[0]+'\n'+(i===0?ex[1]:wrongTranslation),options:['صحيح','خطأ'],correct:i===0?0:1,why:i===0?'نعم، هذه ترجمة المثال.':'انتبه: الترجمة لا تطابق معنى الجملة الإنجليزية.'});
-      });
-      examples.slice(0,2).forEach(ex=>{
-        const opts=shuffleOptions(ex[0]);
-        if(opts.length>=2) quiz.push({kind:'ترتيب الكلمات',prompt:'اختر ترتيب الكلمات الصحيح لتكوين الجملة: «'+ex[1]+'»',options:opts,correct:0,why:'الترتيب الصحيح هو: '+ex[0]});
-      });
-      const allExamples=G.flatMap(t=>Array.isArray(t[5])?t[5]:[]).filter(x=>x&&x[0]&&x[1]);
-      examples.slice(0,2).forEach(ex=>{
-        const distractors=allExamples.map(x=>x[1]).filter(x=>x!==ex[1]);
-        const opts=[ex[1],...distractors.slice(0,2)];
-        quiz.push({kind:'ترجمة إلى العربية',prompt:'ما معنى هذه الجملة؟\n'+ex[0],options:[...new Set(opts)],correct:0,why:'المعنى الصحيح: '+ex[1]});
-      });
-      examples.slice(0,2).forEach(ex=>{
-        const distractors=allExamples.map(x=>x[0]).filter(x=>x!==ex[0]);
-        const opts=[ex[0],...distractors.slice(0,2)];
-        quiz.push({kind:'ترجمة إلى الإنجليزية',prompt:'اختر الترجمة الإنجليزية الصحيحة:\n'+ex[1],options:[...new Set(opts)],correct:0,why:'الجملة الصحيحة: '+ex[0]});
-      });
-    }
-    let cursor=0;
-    while(quiz.length<12 && base.length){
-      const q=base[cursor%base.length]; cursor++;
-      if(q&&Array.isArray(q[1])&&q[1].length>=2)
-        quiz.push({kind:'تثبيت القاعدة',prompt:q[0],options:q[1],correct:0,why:q[2]||'راجع القاعدة والأمثلة.'});
-      else break;
-    }
-    return quiz;
-  }
-
-  function renderGrammar(){
-    const page=$('#page');
-    page.textContent='';
-    page.append(
-      h('button',{type:'button',class:'btn',onclick:()=>{R.view='index';selectedTopic=null;previousRender();}},'← الرئيسية'),
-      h('h1',{},'📘 القواعد من الصفر'),
-      h('p',{class:'note'},'اختر مستواك ثم افتح أي قاعدة مباشرة. لا يوجد اختبار يفتح الدروس؛ تعلّم بالترتيب الذي يناسبك.')
-    );
-    if(!selectedTopic){
-      page.append(h('div',{class:'lvls'},...['A1','A2','B1','B2','C1','C2'].map(level=>
-        h('button',{type:'button',class:'lv','aria-pressed':String(level===selectedLevel),onclick:()=>{selectedLevel=level;render();}},h('b',{},level))
-      )));
-      G.filter(topic=>topic[0]===selectedLevel).forEach(topic=>{
-        const score=scoreStore()[topic[1]];
-        page.append(h('button',{type:'button',class:'btn',style:'width:100%;margin:6px 0;text-align:start;white-space:normal',onclick:()=>{selectedTopic=topic;answers=Object.create(null);render();window.scrollTo(0,0);}},(score!=null?'✓ ':'')+topic[2]+' · '+topic[3]+(score!=null?' ('+score+'%)':'')));
-      });
-      return;
-    }
-
-    const topic=selectedTopic;
-    const examples=Array.isArray(topic[5])?topic[5]:[];
-    const quiz=buildQuiz(topic);
-    page.append(
-      h('button',{type:'button',class:'btn ghost',onclick:()=>{selectedTopic=null;answers=Object.create(null);render();}},'← كل قواعد '+selectedLevel),
-      h('h2',{},topic[2]+' · '+topic[3]),
-      h('div',{class:'wp-r',style:'line-height:2'},
-        h('h3',{},'1. الفكرة ببساطة'),
-        h('p',{},'هذه القاعدة تساعدك على تكوين جملة إنجليزية صحيحة. لا تحفظ الاسم فقط؛ افهم المثال، واقرأه بصوت، ثم لاحظ شكل الكلمات وترتيبها.'),
-        h('p',{},String(topic[4]||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim())
-      ),
-      h('h3',{},'2. أمثلة مع الترجمة والصوت'),
-      h('p',{class:'note'},'اضغط على الجملة الإنجليزية لسماعها، واضغط عليها مطولاً لمعرفة معناها ولماذا استُخدمت.')
-    );
-    examples.forEach(ex=>{
-      const sentence=h('div',{class:'en',dir:'ltr',style:'font-size:20px;font-weight:600;padding:5px 0'},ex[0]);
-      page.append(h('div',{class:'wp-r'},sentence,h('small',{},ex[1])));
-      attachSentenceHelp(sentence,ex[0],ex[1],topic[4]);
-    });
-    page.append(h('h3',{},'3. تذكّر هذه المقارنة'));
-    (Array.isArray(topic[6])?topic[6]:[]).forEach(line=>page.append(h('div',{class:'wp-r',style:'line-height:1.9'},line)));
-    page.append(h('h3',{},'4. اختبر فهمك'),h('p',{class:'note'},'الاختبار يحتوي على 12 سؤالاً أو أكثر: اختيار من متعدد، صح وخطأ، ترتيب كلمات، وترجمة في الاتجاهين.'));
-
-    let correctCount=0, answeredCount=0;
-    const result=h('div',{class:'wp-r',style:'display:none;margin:14px 0;padding:14px;font-weight:700;line-height:1.9'});
-    quiz.forEach((q,index)=>{
-      const box=h('div',{class:'wp-r',style:'margin:10px 0;padding:12px'});
-      const feedback=h('div',{class:'note',style:'margin-top:8px;min-height:24px'});
-      box.append(h('div',{class:'note'},'السؤال '+(index+1)+' من '+quiz.length+' · '+q.kind),h('div',{style:'font-size:17px;white-space:pre-line;line-height:1.9;margin:6px 0'},q.prompt));
-      q.options.forEach((option,optionIndex)=>{
-        const button=h('button',{type:'button',class:'btn ghost',style:'display:block;width:100%;margin:5px 0;text-align:start;white-space:normal;direction:'+( /[\u0600-\u06FF]/.test(option)?'rtl':'ltr')},option);
-        button.addEventListener('click',()=>{
-          if(answers[index]!=null)return;
-          const isCorrect=optionIndex===q.correct;
-          answers[index]=isCorrect; answeredCount++;
-          if(isCorrect)correctCount++;
-          button.style.borderColor=isCorrect?'var(--good)':'var(--bad)';
-          button.style.background=isCorrect?'var(--good-bg)':'var(--bad-bg)';
-          feedback.textContent=(isCorrect?'✓ إجابة صحيحة. ':'✗ ليست الإجابة الصحيحة. ')+(q.why||'');
-          [...box.querySelectorAll('button')].forEach(b=>b.disabled=true);
-          if(answeredCount===quiz.length){
-            const score=Math.round(correctCount*100/quiz.length);
-            scoreStore()[topic[1]]=Math.max(score,scoreStore()[topic[1]]||0);
-            if(score<100){if(!S.gramWeak)S.gramWeak={};S.gramWeak[topic[1]]=(S.gramWeak[topic[1]]||0)+1;}
-            save();
-            result.textContent='نتيجتك: '+correctCount+' من '+quiz.length+' ('+score+'%). '+(score>=80?'أحسنت! أتقنت القاعدة.':'راجع الأمثلة والشرح ثم أعد الاختبار.');
-            result.style.display='block';
-            if(typeof toast==='function')toast('نتيجتك: '+score+'%');
-          }
-        });
-        box.append(button);
-      });
-      box.append(feedback); page.append(box);
-    });
-    page.append(result);
-  }
-
-  render=function(){
-    if(R.view!=='grammar')return previousRender();
-    renderGrammar();
-  };
-  window.__grammarUpgrade={buildQuiz:buildQuiz,version:'2026-12-02'};
-})();
-</script>
-
 <script id="p8">
 /* ===== Phase 3b/3c expansion: +6 reading passages, +6 listening items ===== */
 (function(){
@@ -10997,8 +10807,10 @@ function renderLesson(){
  page.append(el('h1','',g[2]));
  page.append(el('p','grx-ar-title',g[3]));
  page.append(el('div','grx-open-note','🔓 هذا الدرس مفتوح مباشرة، ولا يشترط اجتياز أي اختبار سابق.'));
- const intro=d.intro||g[4]||'هذه القاعدة تساعدك على تكوين جملة صحيحة باللغة الإنجليزية.';
  const uses=d.uses||[];
+ const intro=d.intro||(uses.length
+  ? 'بأبسط طريقة: نستخدم قاعدة «'+g[3]+'» عندما نريد أن نقول: '+uses[0]+'. ابدأ بفهم هذا الاستخدام، ثم لاحظ شكل الجملة في الأمثلة.'
+  : (g[4]||'هذه القاعدة تساعدك على تكوين جملة صحيحة باللغة الإنجليزية.')); 
  const forms=d.form||g[6]||[];
  const beginner=el('div','');
  beginner.append(el('p','grx-paragraph','قبل القاعدة، تذكّر أن الجملة الإنجليزية غالباً تتكوّن من: شخص أو شيء نتحدث عنه (الفاعل) + كلمة تخبرنا ماذا يفعل أو كيف حاله (الفعل).'));
@@ -11006,8 +10818,9 @@ function renderLesson(){
  beginner.append(grammarSpeechButton('قبل القاعدة، تذكّر أن الجملة الإنجليزية غالباً تتكوّن من فاعل وفعل. مثال: I work. معناها: أنا أعمل.',true));
  page.append(section('قبل أن نبدأ: كيف تتكوّن الجملة؟',beginner));
  const simple=el('div','');
- simple.append(el('p','grx-paragraph','سنبدأ من الصفر. لا تحفظ القاعدة الآن؛ افهم الفكرة أولاً، ثم انظر إلى المثال. كل فكرة في سطر مستقل، ثم يأتي المثال في السطر التالي.'));
+ simple.append(el('p','grx-paragraph','سنبدأ من الصفر. لا تحتاج إلى معرفة أسماء القواعد أو حفظ المصطلحات. فكّر أولاً: ما المعنى الذي تريد قوله بالعربية؟ ثم تعلّم الشكل الإنجليزي الذي يوصلك إلى هذا المعنى.'));
  simple.append(el('p','grx-paragraph',intro));
+ simple.append(el('p','grx-paragraph','طريقة التعلّم: اقرأ الفكرة، ثم اقرأ المثال الإنجليزي وترجمته، ثم لاحظ الكلمة التي تغيّرت. بعد ذلك جرّب المثال المحلول قبل الانتقال إلى الاختبار.'));
  simple.append(grammarSpeechButton(intro+' . '+uses.join(' . ')+' . '+forms.join(' . '),true));
  page.append(section('1. شرح مبسّط من الصفر',simple));
  const useBox=el('div','');
