@@ -4,7 +4,18 @@
   if (window.__foundationStageInstalled) return;
   window.__foundationStageInstalled = true;
 
-  function returnToHub() {
+  var foundationOpen = false;
+  var foundationHistoryEntry = false;
+
+  function returnToHub(fromPopState) {
+    foundationOpen = false;
+    /* Keep Android/browser Back inside the app while the optional iframe is open. */
+    if (foundationHistoryEntry && !fromPopState) {
+      foundationHistoryEntry = false;
+      try { window.history.back(); } catch (error) {}
+    } else {
+      foundationHistoryEntry = false;
+    }
     /* Use the Phase-2 router first; it owns the actual sections view. */
     try {
       if (window.__p12 && typeof window.__p12.go === 'function') {
@@ -46,6 +57,14 @@
   function openFoundation() {
     var page = document.getElementById('page');
     if (!page) return;
+    if (foundationOpen) return;
+    foundationOpen = true;
+    try {
+      window.history.pushState({ foundationStage: true }, '', window.location.href);
+      foundationHistoryEntry = true;
+    } catch (error) {
+      foundationHistoryEntry = false;
+    }
     page.classList.add('p12');
     page.innerHTML = '<div class="fd-leon-shell"><div class="fd-leon-toolbar"><button type="button" class="fd-leon-back" id="fd-leon-back">← العودة إلى أقسام الدبلوم</button><span>المرحلة التأسيسية · اختيارية</span></div><iframe class="fd-leon-frame" src="./leon-foundation.html" title="المرحلة التأسيسية" allow="microphone; autoplay" loading="eager"></iframe></div>';
     var back = document.getElementById('fd-leon-back');
@@ -68,6 +87,10 @@
       return sections && sections.length ? [sections[0],item].concat(sections.slice(1)) : [item];
     };
   }
+  window.addEventListener('popstate', function () {
+    if (foundationOpen) returnToHub(true);
+  });
+
   window.__foundation = {open:openFoundation,back:returnToHub,source:'Leo English original'};
 })();
 /* Leo foundation progress bridge: merge XP and study activity into the main diploma account. */
@@ -82,13 +105,15 @@
     var xp=Math.max(0,Math.min(100000,Math.floor(Number(data.xp)||0)));
     var seconds=Math.max(0,Math.min(7200,Math.floor(Number(data.seconds)||0)));
     try{
-      if(xp&&typeof addXP==='function')addXP(xp);
-      if((seconds||data.completed)&&typeof today==='function'){
-        var day=today();
+      var api=window.__diplomaProgressBridge;
+      if(!api)return;
+      if(xp&&typeof api.addXP==='function')api.addXP(xp);
+      if((seconds||data.completed)&&typeof api.today==='function'){
+        var day=api.today();
         day.sec=(Number(day.sec)||0)+seconds;
         if(data.completed){day.lessons=(Number(day.lessons)||0)+1;day.sessions=(Number(day.sessions)||0)+1;}
       }
-      if((xp||seconds||data.completed)&&typeof save==='function')save();
+      if((xp||seconds||data.completed)&&typeof api.save==='function')api.save();
     }catch(error){console.error('Leo progress bridge:',error);}
   });
 })();
