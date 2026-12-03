@@ -68,5 +68,16 @@
       return sections && sections.length ? [sections[0],item].concat(sections.slice(1)) : [item];
     };
   }
+  /* The home screen is rendered before this optional script loads. Rebuild it once
+     after decorating sections so the foundation tile appears immediately. */
+  try {
+    var existingHome = document.querySelector('#page .hm');
+    if (existingHome && existingHome.parentNode) {
+      var homePage = existingHome.parentNode;
+      existingHome.parentNode.removeChild(existingHome);
+      homePage.appendChild(document.createTextNode(''));
+    }
+  } catch (error) { console.error('Foundation home refresh:', error); }
+
   window.__foundation = {open:openFoundation,back:returnToHub,source:'Leo English original'};
 })();
