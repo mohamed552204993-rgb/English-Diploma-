@@ -5641,7 +5641,7 @@ function renderIndex(page){
     <div class="cont"><div class="t"><small>${started?'تابع من حيث وقفت':'ابدأ من هنا'}</small><b>${cur.level} · الوحدة ${cur.unit.idx} · الدرس ${cur.idx} · <span class="en">${cur.en}</span></b></div><button class="btn" data-open="${cur.id}">${started?'أكمل الدرس':'ابدأ الدرس الأول'}</button></div>
     <div class="lvls">${CURR.map(l=>`<button class="lv" data-level="${l.level}" aria-pressed="${l.level===R.level}"><b>${l.level}</b><span>${l.name} · ${l.name}</span><div class="bar1"><i style="width:${Math.round(100*doneCount(l.level)/totalCount(l.level))}%"></i></div></button>`).join('')}</div>
     <h2 class="lvhead">${lv.level} · ${lv.name}<small></small></h2>
-    ${lv.units.map(u=>{const st=unitStats(u);return `<section class="unit ucard${st.passed?' passed':''}"><button class="ucbtn" data-unit="${u.no}" aria-label="افتح الوحدة ${u.idx}"><div class="uhead"><span class="unum">الوحدة ${u.idx}</span><h3><span class="en">${u.en}</span> <span class="uar">${u.ar}</span></h3></div><p class="udesc">${u.desc}</p><div class="bar1"><i style="width:${st.pct}%"></i></div><small class="ustat">${st.done} من ${st.total} دروس · ${st.pct}%${st.passed?' · ✓ اجتزت الاختبار':''}</small></button></section>`;}).join('')}`;
+    ${lv.units.map(u=>{const st=unitStats(u);return `<section class="unit ucard${st.passed?' passed':''}"><button class="ucbtn" data-unit="${u.no}" aria-label="افتح الوحدة ${u.idx}"><div class="uhead"><span class="unum">الوحدة ${u.idx}</span><h3><span class="en">${u.en}</span> <span class="uar">${u.ar}</span></h3></div><p class="udesc">${u.desc}</p><div class="bar1"><i style="width:${st.pct}%"></i></div></button></section>`;}).join('')}`;
 }
 function openLesson(id,p=0){
   const L=byId[id];
@@ -5824,7 +5824,7 @@ function renderSheet(){
     updateTimerUI();
   }else if(R.tab==='progress'){
     const learned=LESSONS.filter(l=>S.done[l.id]!=null).reduce((n,l)=>n+l.vocab.length,0);
-    body.innerHTML=CURR.map(l=>{const d=doneCount(l.level),t=totalCount(l.level);return `<div class="prow"><div class="top"><b>${l.level} · ${l.name}</b><span>${d} من ${t} دروس</span></div><div class="bar1"><i style="width:${Math.round(100*d/t)}%"></i></div></div>`;}).join('')+
+    body.innerHTML=CURR.map(l=>{const d=doneCount(l.level),t=totalCount(l.level);return `<div class="prow"><div class="top"><b>${l.level} · ${l.name}</b></div><div class="bar1"><i style="width:${Math.round(100*d/t)}%"></i></div></div>`;}).join('')+
       `<div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="stat"><b>${learned}</b><span>كلمة تعلمتها</span></div><div class="stat"><b>${streak()}</b><span>أيام متتالية</span></div></div>
        <h4>آخر النتائج</h4>${LESSONS.filter(l=>S.done[l.id]!=null).slice(-5).reverse().map(l=>`<div class="prow"><div class="top"><span><span class="en">${l.en}</span></span>${starsHtml(starsOf(S.done[l.id]))}</div></div>`).join('')||'<p class="note">لم تنهِ أي درس بعد. ابدأ من الفهرس.</p>'}`;
   }else if(R.tab==='quiz'){
@@ -7795,7 +7795,7 @@ function renderMap(page){
     const det=h('details',{class:'lvbox',...((cur&&cur.L.level===lv.level)?{open:true}:{})});
     det.append(h('summary',{},
       h('span',{class:'lvbadge'},lv.level),
-      h('span',{style:'flex:1'},h('b',{},lv.name),h('div',{class:'note'},`${d.lessons.done} من ${d.lessons.total} درساً · ${d.units} وحدة`+(d.levelPassed?' · ✓ اجتزت اختبار المستوى':''))),
+      h('span',{style:'flex:1'},h('b',{},lv.name),h('div',{class:'note'},`${d.units} وحدة`+(d.levelPassed?' · ✓ اجتزت اختبار المستوى':''))),
       h('span',{class:'note'},pct(d.lessons.done,d.lessons.total)+'%')));
     const body=h('div',{class:'lvbody'});
     body.append(h('div',{class:'bar1'},h('i',{style:`width:${pct(d.lessons.done,d.lessons.total)}%`})));
@@ -9253,7 +9253,7 @@ render=function(){
   $('#lvlTag').textContent='تقرير المهارات';
   const d=h('div',{class:'rp'});page.append(d);
   d.append(h('button',{type:'button',class:'btn',onclick:()=>{R.view='index';render();window.scrollTo(0,0);}},'← الرئيسية'),h('h2',{},'تقرير المهارات'));
-  d.append(h('p',{class:'note'},'مستواك: '+(S.placed?S.placed+((S.placeHist||[]).length?' (اختبار '+S.placeHist[S.placeHist.length-1].d+')':''):'لم تُجرِ اختبار تحديد المستوى بعد')+' · الدروس المنتهية: '+g(()=>doneCount(),0)+' من '+g(()=>totalCount(),0)));
+  d.append(h('p',{class:'note'},'مستواك: '+(S.placed?S.placed+((S.placeHist||[]).length?' (اختبار '+S.placeHist[S.placeHist.length-1].d+')':''):'لم تُجرِ اختبار تحديد المستوى بعد')));
   const rows=SK.map(x=>({k:x[0],n:x[1],v:x[3],s:st(x[0])}));
   rows.forEach(r=>{const s=r.s,e=est(r.k);
     d.append(h('div',{class:'row1'},h('b',{},r.n),h('span',{},s.p+' من '+s.t+' ناجحة'+(s.avg!=null?' · متوسط '+s.avg+'%':'')+(e?' · مستواك التقديري '+e:''))),
