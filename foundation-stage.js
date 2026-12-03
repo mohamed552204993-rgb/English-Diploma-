@@ -68,6 +68,29 @@
       return sections && sections.length ? [sections[0],item].concat(sections.slice(1)) : [item];
     };
   }
+  /* Keep the foundation stage reachable from the full Sections screen too. */
+  try {
+    if (window.__p12 && typeof window.__p12.go === 'function' && !window.__p12.__foundationWrapped) {
+      var originalGo = window.__p12.go;
+      window.__p12.go = function (view) {
+        var result = originalGo.apply(this, arguments);
+        if (view === 'hub') {
+          var grid = document.querySelector('#page .hgrid');
+          if (grid && !grid.querySelector('[data-foundation-tile]')) {
+            var tile = document.createElement('button');
+            tile.type = 'button'; tile.className = 'hcard';
+            tile.setAttribute('data-foundation-tile', 'true');
+            tile.innerHTML = '<span class="ic" aria-hidden="true">🧩</span><span class="t">المرحلة التأسيسية</span><span class="d">ابدأ من الصفر بتجربة ليو التعليمية · اختيارية</span>';
+            tile.addEventListener('click', openFoundation);
+            grid.appendChild(tile);
+          }
+        }
+        return result;
+      };
+      window.__p12.__foundationWrapped = true;
+    }
+  } catch (error) { console.error('Foundation sections tile:', error); }
+
   /* The home screen is rendered before this optional script loads. Rebuild it once
      after decorating sections so the foundation tile appears immediately. */
   try {
