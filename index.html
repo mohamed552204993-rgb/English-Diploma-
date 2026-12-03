@@ -7731,6 +7731,7 @@ function sections(){
   const due=(()=>{try{return window.__nb?window.__nb.due().length:0;}catch(e){return 0;}})();
   return [
    {ic:'🏠',t:'الرئيسية',d:'الدروس والوحدات',go:()=>goIndex()},
+   {ic:'🧩',t:'المرحلة التأسيسية',d:'ابدأ من الصفر بتجربة ليو التعليمية · اختيارية',go:()=>{if(window.__foundation)window.__foundation.open();}},
    {ic:'🗺️',t:'المنهج A1–C2',d:'الخريطة والأهداف',go:()=>go('map')},
    {ic:'🔊',t:'النطق',d:'مختبر النطق: IPA، النبر، التنغيم…',go:()=>{R.pt=null;R.pq=null;go('pron');}},
    {ic:'🎧',t:'الاستماع',d:'حوارات ونصوص مسموعة',go:()=>{R.view='listening';render();window.scrollTo(0,0);}},
