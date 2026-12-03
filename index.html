@@ -10422,7 +10422,7 @@ function home(page){
       h('h2',{},h('span',{class:'en',dir:'ltr'},cur.en||'')),
       h('p',{},cur.level+' · '+I('الوحدة ','Unit ')+cur.unit.idx+' · '+I('الدرس ','Lesson ')+cur.idx),
       h('div',{class:'hm-prog',role:'progressbar','aria-valuenow':String(tp),'aria-valuemin':'0','aria-valuemax':'100'},h('i',{style:'width:'+tp+'%'})),
-      h('div',{class:'hm-row'},h('span',{},dn+I(' من ',' of ')+tot+I(' درساً',' lessons')),go)));
+      h('div',{class:'hm-row'},go)));
   }
   root.append(h('section',{class:'hm-stats'},
     h('div',{class:'hm-t'},h('b',{},'⚡ '+(S.xp||0)),h('span',{},'XP')),
