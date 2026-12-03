@@ -5904,6 +5904,8 @@ async function idbGet(){try{const d=await idb();return await new Promise(ok=>{co
 const _save=save;save=function(){_save();idbPut();};
 (async()=>{if(!localStorage.getItem(KEY)){const r=await idbGet();if(r){try{Object.assign(S,JSON.parse(r));S.exams=S.exams||{};render();toast('تمت استعادة تقدمك من نسخة المتصفح');}catch(x){}}}})();
 function addXP(n){S.xp+=n;const d=today();d.xp=(d.xp||0)+n;}
+/* Public bridge for the optional Leo foundation iframe. */
+window.__diplomaProgressBridge={addXP:addXP,today:today,save:save};
 /* gating */
 const levelIdx=lv=>CURR.findIndex(l=>l.level===lv);
 const OPEN_ALL=true; /* غيّرها إلى false لإرجاع قفل المستويات */
