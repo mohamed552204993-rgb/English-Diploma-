@@ -91,16 +91,27 @@
     }
   } catch (error) { console.error('Foundation sections tile:', error); }
 
-  /* The home screen is rendered before this optional script loads. Rebuild it once
-     after decorating sections so the foundation tile appears immediately. */
+  /* The home screen may already have rendered before this optional script loads.
+     Add the tile in place; never remove the existing home screen (that left #page blank). */
+  function addHomeTile() {
+    var grid = document.querySelector('#page .hm-grid');
+    if (!grid || grid.querySelector('[data-foundation-tile]')) return;
+    var tile = document.createElement('button');
+    tile.type = 'button';
+    tile.className = 'hm-card';
+    tile.setAttribute('data-foundation-tile', 'true');
+    tile.innerHTML = '<span class="ic" aria-hidden="true">🧩</span><span class="t">المرحلة التأسيسية</span><span class="d">ابدأ من الصفر بتجربة ليو التعليمية · اختيارية</span>';
+    tile.addEventListener('click', openFoundation);
+    grid.appendChild(tile);
+  }
   try {
-    var existingHome = document.querySelector('#page .hm');
-    if (existingHome && existingHome.parentNode) {
-      var homePage = existingHome.parentNode;
-      existingHome.parentNode.removeChild(existingHome);
-      homePage.appendChild(document.createTextNode(''));
+    addHomeTile();
+    var homePage = document.getElementById('page');
+    if (homePage && window.MutationObserver) {
+      var homeObserver = new MutationObserver(addHomeTile);
+      homeObserver.observe(homePage, {childList:true, subtree:true});
     }
-  } catch (error) { console.error('Foundation home refresh:', error); }
+  } catch (error) { console.error('Foundation home tile:', error); }
 
   window.__foundation = {open:openFoundation,back:returnToHub,source:'Leo English original'};
 })();
