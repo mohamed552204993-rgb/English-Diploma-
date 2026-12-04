@@ -1,4 +1,4 @@
-/* Optional foundation stage: embeds the original Leo learning experience without rewriting its lessons or interactions. */
+/* Optional foundation stage: show Leo as a full-screen experience while preserving the original lesson document. */
 (function () {
   'use strict';
   if (window.__foundationStageInstalled) return;
@@ -8,70 +8,47 @@
   var foundationHistoryEntry = false;
 
   function returnToHub(fromPopState) {
+    if (!foundationOpen) return;
     foundationOpen = false;
-    /* Keep Android/browser Back inside the app while the optional iframe is open. */
     if (foundationHistoryEntry && !fromPopState) {
       foundationHistoryEntry = false;
       try { window.history.back(); } catch (error) {}
     } else {
       foundationHistoryEntry = false;
     }
-    /* Use the Phase-2 router first; it owns the actual sections view. */
     try {
       if (window.__p12 && typeof window.__p12.go === 'function') {
         window.__p12.go('hub');
         return;
       }
-    } catch (error) {
-      console.error('Foundation navigation:', error);
-    }
-
-    /* Fallbacks for older app builds where the router API has another owner. */
+    } catch (error) { console.error('Foundation navigation:', error); }
     try {
       var hubButton = document.getElementById('bHub');
-      if (hubButton) {
-        hubButton.click();
-        return;
-      }
-    } catch (error) {
-      console.error('Foundation navigation fallback:', error);
-    }
+      if (hubButton) { hubButton.click(); return; }
+    } catch (error) { console.error('Foundation navigation fallback:', error); }
     try {
       if (window.__hub && typeof window.__hub.go === 'function') {
         window.__hub.go('hub');
         return;
       }
-    } catch (error) {
-      console.error('Foundation legacy navigation:', error);
-    }
-
-    /* Last-resort recovery if an app script failed to initialize. */
-    var page = document.getElementById('page');
-    if (page) {
-      page.innerHTML = '<div class="fd-leon-recovery"><p>تعذّر الرجوع تلقائياً.</p><button type="button" id="fd-leon-reload">إعادة فتح الدبلوم</button></div>';
-      var reload = document.getElementById('fd-leon-reload');
-      if (reload) reload.onclick = function () { window.location.reload(); };
-    }
+    } catch (error) { console.error('Foundation legacy navigation:', error); }
+    window.location.reload();
   }
 
   function openFoundation() {
     var page = document.getElementById('page');
-    if (!page) return;
-    if (foundationOpen) return;
+    if (!page || foundationOpen) return;
     foundationOpen = true;
     try {
       window.history.pushState({ foundationStage: true }, '', window.location.href);
       foundationHistoryEntry = true;
-    } catch (error) {
-      foundationHistoryEntry = false;
-    }
+    } catch (error) { foundationHistoryEntry = false; }
+
     page.classList.add('p12');
-    page.innerHTML = '<div class="fd-leon-shell"><div class="fd-leon-toolbar"><button type="button" class="fd-leon-back" id="fd-leon-back">← العودة إلى أقسام الدبلوم</button><span>المرحلة التأسيسية · اختيارية</span></div><iframe class="fd-leon-frame" src="./leon-foundation.html" title="المرحلة التأسيسية" allow="microphone; autoplay" loading="eager"></iframe></div>';
-    var back = document.getElementById('fd-leon-back');
-    if (back) back.addEventListener('click', returnToHub);
+    page.innerHTML = '<div class="fd-leon-shell" role="region" aria-label="المرحلة التأسيسية"><iframe class="fd-leon-frame" src="./leon-foundation.html" title="المرحلة التأسيسية - ليو" allow="microphone; autoplay" loading="eager"></iframe></div>';
   }
 
-  var css = '.fd-leon-shell{width:100%;min-height:70vh;display:flex;flex-direction:column;gap:8px}.fd-leon-toolbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 6px;background:var(--paper,var(--card,#fff));border-radius:12px}.fd-leon-toolbar span{font-size:12px;color:var(--muted,#718078)}.fd-leon-back{border:1px solid var(--border,#dfe7e2);background:var(--card,#fff);color:inherit;border-radius:12px;padding:9px 13px;font:inherit;cursor:pointer}.fd-leon-back:focus-visible{outline:3px solid var(--accent,#2f6b5f);outline-offset:2px}.fd-leon-frame{display:block;width:100%;height:calc(100dvh - 150px);min-height:580px;border:0;border-radius:16px;background:#fff}.fd-leon-recovery{padding:18px;text-align:center}.fd-leon-recovery button{border:0;border-radius:12px;padding:10px 16px;font:inherit;cursor:pointer}@media(max-width:520px){.fd-leon-frame{height:calc(100dvh - 135px);min-height:560px;border-radius:12px}}';
+  var css = '.fd-leon-shell{position:fixed;inset:0;z-index:99999;display:block;width:100vw;height:100vh;height:100dvh;min-height:0;margin:0;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);overflow:hidden;background:#fff}.fd-leon-frame{display:block;width:100%;height:100%;min-height:0;margin:0;padding:0;border:0;border-radius:0;background:#fff}.fd-leon-recovery{padding:18px;text-align:center}.fd-leon-recovery button{border:0;border-radius:12px;padding:10px 16px;font:inherit;cursor:pointer}';
   if (!document.getElementById('fd-leon-stage-style')) {
     var style = document.createElement('style');
     style.id = 'fd-leon-stage-style';
@@ -88,8 +65,6 @@
     };
   }
 
-  /* The Phase-2 hub renders its private local sections() function, not
-     window.__hub.sections(). Add the same entry to the actual hub DOM too. */
   function addFoundationToHub() {
     var page = document.getElementById('page');
     var grid = page && page.querySelector('.hgrid');
@@ -105,9 +80,8 @@
   }
 
   if (typeof MutationObserver !== 'undefined') {
-    var hubObserver = new MutationObserver(addFoundationToHub);
     var hubPage = document.getElementById('page');
-    if (hubPage) hubObserver.observe(hubPage, {childList:true, subtree:true});
+    if (hubPage) new MutationObserver(addFoundationToHub).observe(hubPage, {childList:true, subtree:true});
   }
   addFoundationToHub();
   window.addEventListener('popstate', function () {
@@ -116,7 +90,8 @@
 
   window.__foundation = {open:openFoundation,back:returnToHub,source:'Leo English original'};
 })();
-/* Leo foundation progress bridge: merge XP and study activity into the main diploma account. */
+
+/* Merge Leo progress into the main diploma only while its original iframe is active. */
 (function(){
   if(window.__leoFoundationBridgeInstalled)return;
   window.__leoFoundationBridgeInstalled=true;
