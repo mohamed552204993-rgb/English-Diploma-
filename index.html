@@ -10802,7 +10802,8 @@ function renderLesson(){
  page.append(section('3. كيف نكوّن الجملة؟',list(d.form||g[6]||[])));
  const ex=el('div','grx-examples');
  getExamples(g).forEach((x,i)=>{const row=el('div','grx-example'),txt=el('div','');txt.append(el('div','grx-en en say',x[0]),el('div','grx-ar',x[1]));row.append(el('span','grx-num',String(i+1)),txt);ex.append(row);});
- page.append(section('4. أمثلة صحيحة مع الترجمة',ex));\n page.append(el('p','grx-interaction-hint','🔊 اضغط على الجملة الإنجليزية لسماعها، واضغط مطولاً على كلمة لمعرفة معناها ونطقها.'));
+ page.append(section('4. أمثلة صحيحة مع الترجمة',ex));
+ page.append(el('p','grx-interaction-hint','🔊 اضغط على الجملة الإنجليزية لسماعها، واضغط مطولاً على كلمة لمعرفة معناها ونطقها.'));
  const errors=el('div','grx-errors');
  (d.errors||[]).forEach((x,i)=>{const row=el('div','grx-error');row.append(el('div','grx-wrong','✗ '+x[0]),el('div','grx-correct','✓ '+x[1]),el('p','grx-why','لماذا؟ '+x[2]));errors.append(row);});
  page.append(section('5. أمثلة خاطئة وتصحيحها بالتفصيل',errors));
