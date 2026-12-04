@@ -136,9 +136,47 @@ async function aiQuiz(){const w=IT.filter(i=>K.it[i.k]&&K.it[i.k].w>0).sort((a,b
  let qs=((r&&r.questions)||[]).filter(x=>x&&x.p&&Array.isArray(x.o)&&x.o.length>=2&&x.o.length<=4&&IT.some(i=>i.k==x.k)).slice(0,6).map(x=>{const it=IT.find(i=>i.k==x.k),o=x.o.map((h,j)=>({k:''+j,h:esc(h)})),c=o[x.a|0];return c?{it,ty:'ai',ans:c.k,p:esc(x.p),big:'🤖',sm:1,o:sh(o)}:null}).filter(Boolean);
  if(!qs.length)qs=w.map(mk);ses=mkS({m:'r',qs});ses.n=qs.length;showQ()}
 
-function mic(){const it=ses.items[ses.in],m=$('#mr'),r=new SR(),nm=s=>s.toLowerCase().replace(/[^a-z0-9 ]/g,'').trim(),tg=nm(it.w);r.lang='en-US';r.maxAlternatives=5;m.textContent='🎤 تكلم الآن...';
- r.onresult=e=>{const al=[...e.results[0]].map(x=>nm(x.transcript)),ok=al.some(a=>a.includes(tg)||(it.t=='N'&&a==''+it.n));m.textContent=ok?'✅ نطق ممتاز! 🌟':'🙂 سمعت: '+al[0]+' — جرّب مرة أخرى';if(ok)beep(1)};
- r.onerror=()=>{m.textContent='لم أسمعك. اسمح بالميكروفون وجرّب مرة أخرى.'};try{r.start()}catch(e){m.textContent='الميكروفون غير متاح'}}
+async function mic(){
+ const it=ses.items[ses.in],m=$('#mr'),btn=document.querySelector('button[onclick="mic()"]');
+ const Rec=window.SpeechRecognition||window.webkitSpeechRecognition;
+ const nm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9 ]/g,'').trim();
+ const tg=nm(it.w);
+ if(!m)return;
+ if(!Rec){m.textContent='التعرف على الكلام غير مدعوم في هذا المتصفح. جرّب Chrome على Android.';return;}
+ if(!window.isSecureContext){m.textContent='الميكروفون يحتاج اتصالاً آمناً (HTTPS). افتح التطبيق من رابطه الآمن.';return;}
+ if(!navigator.mediaDevices||typeof navigator.mediaDevices.getUserMedia!=='function'){m.textContent='الوصول إلى الميكروفون غير متاح في هذه البيئة.';return;}
+ if(btn)btn.disabled=true;
+ m.textContent='جارٍ التحقق من إذن الميكروفون...';
+ let stream=null;
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+  stream.getTracks().forEach(t=>t.stop());
+  stream=null;
+  await new Promise(resolve=>setTimeout(resolve,250));
+ }catch(e){
+  const n=e&&e.name||'';
+  m.textContent=/NotAllowed|PermissionDenied/.test(n)?'لم يُسمح بالميكروفون. فعّل إذنه من إعدادات التطبيق أو المتصفح ثم أعد المحاولة.':/NotFound|DevicesNotFound/.test(n)?'لم يتم العثور على ميكروفون في الجهاز.':/NotReadable|TrackStart|Abort/.test(n)?'الميكروفون مشغول بتطبيق آخر. أغلقه ثم أعد المحاولة.':'تعذّر الوصول إلى الميكروفون. تحقق من الإذن ثم أعد المحاولة.';
+  if(btn)btn.disabled=false;
+  return;
+ }finally{if(stream)try{stream.getTracks().forEach(t=>t.stop())}catch(e){}}
+ let r;
+ try{r=new Rec();}catch(e){m.textContent='تعذّر تشغيل خدمة التعرف على الكلام.';if(btn)btn.disabled=false;return;}
+ r.lang='en-US';r.maxAlternatives=5;r.interimResults=false;
+ m.textContent='🎤 تكلم الآن...';
+ r.onresult=e=>{
+  const al=[...e.results[0]].map(x=>nm(x.transcript));
+  const ok=al.some(a=>a===tg||a.includes(tg)||(it.t==='N'&&a===''+it.n));
+  m.textContent=ok?'✅ نطق ممتاز! 🌟':'🙂 سمعت: '+(al[0]||'كلام غير واضح')+' — جرّب مرة أخرى';
+  if(ok)beep(1);
+ };
+ r.onerror=e=>{
+  const code=e&&e.error||'';
+  m.textContent=code==='not-allowed'?'إذن الميكروفون مرفوض. اسمح به من إعدادات التطبيق أو المتصفح.':code==='audio-capture'?'تعذّر تشغيل الميكروفون. تحقق أنه غير مستخدم في تطبيق آخر.':code==='service-not-allowed'?'خدمة التعرف على الكلام غير مسموحة في هذا المتصفح.':'لم أسمعك بوضوح. أعد المحاولة.';
+  if(btn)btn.disabled=false;
+ };
+ r.onend=()=>{if(btn)btn.disabled=false;};
+ try{r.start();}catch(e){m.textContent='تعذّر بدء التسجيل. أعد المحاولة.';if(btn)btn.disabled=false;}
+}
 window.addEventListener('pagehide',function(){reportStudy(false)});document.addEventListener('visibilitychange',function(){if(document.hidden)reportStudy(false)});
 try{navigator.storage.persist()}catch(e){}load();ensureLearner();home();
 </script></body></html>
