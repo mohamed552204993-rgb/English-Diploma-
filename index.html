@@ -10707,6 +10707,13 @@ document.addEventListener('click',function(ev){const t=ev.target.closest('[data-
 .grx-model{font-weight:700;margin-top:4px;direction:auto}
 .grx-result{background:var(--paper-2);border:1px solid var(--accent);border-radius:14px;padding:16px;text-align:center;margin:18px 0}
 .grx-result h2{margin:0 0 6px}.grx-result p{line-height:1.7}
+.grx-use-cards{display:grid;gap:9px}
+.grx-use-card{padding:11px;border:1px solid var(--line);border-radius:11px;background:var(--paper-2)}
+.grx-use-title{display:block;color:var(--accent);margin-bottom:4px}
+.grx-use-detail{margin:0;line-height:1.8}
+.grx-use-reason{margin:6px 0 0;padding-top:6px;border-top:1px dashed var(--line);font-size:13px;color:var(--muted);line-height:1.8}
+.grx-interaction-hint{font-size:13px;color:var(--muted);padding:8px 10px;background:var(--paper-2);border-radius:9px}
+.grx-en.say{cursor:pointer;border-bottom:1px dotted var(--accent);padding-bottom:2px}
 @media(max-width:480px){.grx-topic{padding:11px}.grx-topic-right{gap:5px}.grx-open{font-size:11px}.grx-topic-info strong{font-size:14px}}
 </style>
 
@@ -10764,6 +10771,24 @@ function getExamples(g){
  if(d.extra)arr.push(d.extra);
  return arr.slice(0,4);
 }
+function renderUseCards(items){
+ const host=el('div','grx-use-cards');
+ (items||[]).forEach((item,i)=>{
+  const parts=String(item).split(/:\\s*/);
+  const card=el('article','grx-use-card');
+  if(parts.length>1){
+   card.append(el('strong','grx-use-title',parts.shift()));
+   const example=parts.join(': ');
+   card.append(el('p','grx-use-detail',example));
+   card.append(el('p','grx-use-reason','لماذا؟ الجزء الأول يحدد الموقف الذي نستخدم فيه القاعدة، والجزء الثاني يريك كيف تظهر في جملة حقيقية. اربط بين الموقف والمعنى قبل حفظ شكل الجملة.'));
+  }else{
+   card.append(el('p','grx-use-detail',item));
+   card.append(el('p','grx-use-reason','اقرأ المعنى أولاً، ثم لاحظ كيف تخدم القاعدة هذا المعنى في السياق.'));
+  }
+  host.append(card);
+ });
+ return host;
+}
 function renderLesson(){
  const page=$('#page');page.textContent='';
  const g=current,d=D[g[1]]||{};
@@ -10773,11 +10798,11 @@ function renderLesson(){
  page.append(el('p','grx-ar-title',g[3]));
  page.append(el('div','grx-open-note','🔓 هذا الدرس مفتوح مباشرة، ولا يشترط اجتياز أي اختبار سابق.'));
  page.append(section('1. ما القاعدة؟',el('p','grx-paragraph',d.intro||g[4])));
- page.append(section('2. متى نستخدمها؟',list(d.uses||[])));
+ page.append(section('2. متى نستخدمها؟ ولماذا؟',renderUseCards(d.uses||[])));
  page.append(section('3. كيف نكوّن الجملة؟',list(d.form||g[6]||[])));
  const ex=el('div','grx-examples');
- getExamples(g).forEach((x,i)=>{const row=el('div','grx-example'),txt=el('div','');txt.append(el('div','grx-en',x[0]),el('div','grx-ar',x[1]));row.append(el('span','grx-num',String(i+1)),txt);ex.append(row);});
- page.append(section('4. أمثلة صحيحة مع الترجمة',ex));
+ getExamples(g).forEach((x,i)=>{const row=el('div','grx-example'),txt=el('div','');txt.append(el('div','grx-en en say',x[0]),el('div','grx-ar',x[1]));row.append(el('span','grx-num',String(i+1)),txt);ex.append(row);});
+ page.append(section('4. أمثلة صحيحة مع الترجمة',ex));\n page.append(el('p','grx-interaction-hint','🔊 اضغط على الجملة الإنجليزية لسماعها، واضغط مطولاً على كلمة لمعرفة معناها ونطقها.'));
  const errors=el('div','grx-errors');
  (d.errors||[]).forEach((x,i)=>{const row=el('div','grx-error');row.append(el('div','grx-wrong','✗ '+x[0]),el('div','grx-correct','✓ '+x[1]),el('p','grx-why','لماذا؟ '+x[2]));errors.append(row);});
  page.append(section('5. أمثلة خاطئة وتصحيحها بالتفصيل',errors));
