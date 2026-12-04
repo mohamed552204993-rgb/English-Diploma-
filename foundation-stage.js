@@ -87,6 +87,29 @@
       return sections && sections.length ? [sections[0],item].concat(sections.slice(1)) : [item];
     };
   }
+
+  /* The Phase-2 hub renders its private local sections() function, not
+     window.__hub.sections(). Add the same entry to the actual hub DOM too. */
+  function addFoundationToHub() {
+    var page = document.getElementById('page');
+    var grid = page && page.querySelector('.hgrid');
+    if (!grid || grid.querySelector('[data-foundation-entry]')) return;
+    var item = document.createElement('button');
+    item.type = 'button';
+    item.className = 'hcard';
+    item.setAttribute('data-foundation-entry', 'true');
+    item.innerHTML = '<span class="ic" aria-hidden="true">🧩</span><span class="t">المرحلة التأسيسية</span><span class="d">ابدأ من الصفر بتجربة ليو التعليمية · اختيارية</span>';
+    item.addEventListener('click', openFoundation);
+    if (grid.firstElementChild) grid.firstElementChild.after(item);
+    else grid.appendChild(item);
+  }
+
+  if (typeof MutationObserver !== 'undefined') {
+    var hubObserver = new MutationObserver(addFoundationToHub);
+    var hubPage = document.getElementById('page');
+    if (hubPage) hubObserver.observe(hubPage, {childList:true, subtree:true});
+  }
+  addFoundationToHub();
   window.addEventListener('popstate', function () {
     if (foundationOpen) returnToHub(true);
   });
