@@ -51,9 +51,30 @@ const expl=it=>it.t=='V'?'<span class="en">'+it.q+' → '+it.w+'</span> ('+it.ar
 function load(){try{S=JSON.parse(localStorage.getItem('kidsEn1'))}catch(e){}S=S||{kids:[]}}
 function save(){try{localStorage.setItem('kidsEn1',JSON.stringify(S))}catch(e){}}
 let VO=[];function lv(){try{VO=speechSynthesis.getVoices()}catch(e){}}try{lv();speechSynthesis.onvoiceschanged=lv}catch(e){}
-function say(t){const w=(window.parent&&window.parent!==window)?window.parent:window,txt=String(t||'').trim();if(!txt)return;try{if(w.NativeTextToSpeech&&typeof w.NativeTextToSpeech.speak==='function'){try{w.NativeTextToSpeech.stop().catch(()=>{});}catch(e){}w.NativeTextToSpeech.speak({text:txt,lang:'en-US',rate:.8,pitch:1,volume:1}).catch(()=>browserSay(txt));return;}}catch(e){}browserSay(txt);}
+function say(t){
+ const w=(window.parent&&window.parent!==window)?window.parent:window,txt=String(t||'').trim();
+ if(!txt)return;
+ /* Use the diploma's shared audio engine first: it can play the embedded
+    recordings and respects the learner's selected US/UK accent. */
+ try{
+  if(typeof w.speak==='function'){
+   w.speak(txt,false,false);
+   return;
+  }
+ }catch(e){}
+ /* Native fallback for APK builds where the shared engine is unavailable. */
+ try{
+  if(w.NativeTextToSpeech&&typeof w.NativeTextToSpeech.speak==='function'){
+   Promise.resolve(w.NativeTextToSpeech.stop()).catch(()=>{}).then(()=>
+    w.NativeTextToSpeech.speak({text:txt,lang:'en-US',rate:.8,pitch:1,volume:1})
+   ).catch(()=>browserSay(txt));
+   return;
+  }
+ }catch(e){}
+ browserSay(txt);
+}
 function browserSay(txt){try{const w=(window.parent&&window.parent!==window)?window.parent:window,s=w.speechSynthesis||window.speechSynthesis,U=w.SpeechSynthesisUtterance||window.SpeechSynthesisUtterance;if(!s||!U)return;s.cancel();const u=new U(txt);u.lang='en-US';u.rate=.8;u.volume=1;const voices=s.getVoices?s.getVoices():[],v=voices.find(x=>/^en[-_]US/i.test(x.lang))||voices.find(x=>/^en/i.test(x.lang));if(v)u.voice=v;s.resume&&s.resume();s.speak(u);}catch(e){}}
-function tst(){lv();say('Apple');if(!('speechSynthesis' in window)||!VO.length)setTimeout(()=>alert('لا يوجد صوت إنجليزي في هذا المتصفح. جرّب Chrome، وتأكد أن الجوال ليس على الصامت ومستوى الصوت مرتفع.'),700)}
+function tst(){lv();say('Apple');const w=(window.parent&&window.parent!==window)?window.parent:window;if(!(w.NativeTextToSpeech&&typeof w.NativeTextToSpeech.speak==='function')&&!(w.speechSynthesis&&typeof w.speechSynthesis.speak==='function'))setTimeout(()=>alert('لم أجد محرك نطق متاحاً. تحقق من إعدادات تحويل النص إلى كلام في الجهاز.'),700)}
 const sayIt=it=>say(it.t=='L'?it.c+'. '+it.w:it.q?it.q+'. '+it.w:it.w);
 function beep(ok){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=ok?660:260;g.gain.value=.08;o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+.15)}catch(e){}}
 // ---- Spaced repetition (local algorithm) ----
@@ -106,7 +127,7 @@ function doneV(){V='done';const a=ses.n/(ses.ok+ses.bad),st=ses.out?1:a>=.9?3:a>
  save();A.innerHTML='<div class="card" style="text-align:center"><div class="big">🎉</div>'+(ses.m=='l'?'<div class="big" style="font-size:40px">'+'⭐'.repeat(st)+'</div>':'')+'<h2>'+msg+'</h2><p>+'+ses.xp+' نقطة أضيفت إلى مجموع نقاط الدبلوم ⭐</p></div>'+nxt+'<br><br><button class="g" onclick="home()">الرئيسية</button>'}
 // ---- Parent ----
 
-function tst2(){lv();const n=VO.length,en=VO.filter(v=>/^en/i.test(v.lang)).length;say('Apple');setTimeout(()=>alert(!('speechSynthesis' in window)?'المتصفح لا يدعم النطق. استخدم Chrome.':en?'تم إرسال الصوت. إن لم تسمع شيئاً: ارفع مستوى الصوت وتأكد أن الجوال ليس على الصامت.':'لا يوجد صوت إنجليزي ('+n+' أصوات). افتح إعدادات الجوال > اللغة والإدخال > تحويل النص إلى كلام، اختر محرك Google ونزّل بيانات الصوت الإنجليزي.'),800)}
+function tst2(){lv();const w=(window.parent&&window.parent!==window)?window.parent:window,n=VO.length,en=VO.filter(v=>/^en/i.test(v.lang)).length;say('Apple');setTimeout(()=>{if(w.NativeTextToSpeech&&typeof w.NativeTextToSpeech.speak==='function')alert('تم إرسال طلب تجربة النطق إلى محرك الصوت في التطبيق. إذا لم تسمع الصوت، ارفع مستوى صوت الوسائط وتحقق من إعدادات تحويل النص إلى كلام.');else if(en)alert('تم إرسال طلب الصوت. إذا لم تسمع شيئاً، ارفع مستوى صوت الوسائط وتأكد أن الجهاز ليس على الصامت.');else alert('لا يوجد صوت إنجليزي ظاهر ('+n+' أصوات). افتح إعدادات الجوال > اللغة والإدخال > تحويل النص إلى كلام، واختر محركاً يدعم الإنجليزية ونزّل بيانات الصوت.');},800)}
 async function ai(path,body){const u=(S.ai||'').replace(/\/+$/,'');if(!u)return null;try{const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);const r=await fetch(u+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:c.signal});clearTimeout(t);return r.ok?await r.json():null}catch(e){return null}}
 function aiSave(){S.ai=$('#aiu').value.trim();save();ai('/health',{}).then(r=>alert(r&&r.ok?'الاتصال ناجح ✅':'تعذّر الاتصال. التطبيق يعمل بدون الذكاء الاصطناعي.'))}
 async function aiQuiz(){const w=IT.filter(i=>K.it[i.k]&&K.it[i.k].w>0).sort((a,b)=>K.it[b.k].w-K.it[a.k].w).slice(0,5);if(!w.length){alert('لا توجد أخطاء بعد 🎉');return}
