@@ -10720,7 +10720,7 @@ const $=s=>document.querySelector(s);
 const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined&&txt!==null)n.textContent=txt;return n;};
 const btn=(txt,cls,fn)=>{const b=el('button',cls||'btn',txt);b.type='button';b.addEventListener('click',fn);return b;};
 const levels=['A1','A2','B1','B2','C1','C2'];
-let level='A1', current=null, quiz=null, search='';
+let level='A1', current=null, quiz=null, search='', guideStep=0;
 const store=()=>{if(!S.gram)S.gram={};return S.gram;};
 const shuffle=a=>{const x=a.slice();for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];}return x;};
 const clean=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[؟?!.,،؛:"“”'’()]/g,'').replace(/\s+/g,' ').trim()
@@ -10752,7 +10752,7 @@ function renderList(){
    const info=el('div','grx-topic-info');info.append(el('strong','',g[2]),el('small','',g[3]+' · '+g[0]));
    const right=el('div','grx-topic-right');if(sc!=null)right.append(el('span','grx-score',sc+'%'));
    right.append(el('span','grx-open','افتح الدرس ←'));
-   card.append(info,right);card.addEventListener('click',()=>{current=g;quiz=null;render();window.scrollTo(0,0);});host.append(card);
+   card.append(info,right);card.addEventListener('click',()=>{current=g;quiz=null;guideStep=0;render();window.scrollTo(0,0);});host.append(card);
   });
  }
 }
@@ -10807,6 +10807,40 @@ function renderLesson(){
  page.append(el('div','grx-kicker',g[0]+' · درس متاح'));
  page.append(el('h1','',g[2]));
  page.append(el('p','grx-ar-title',g[3]));
+ // Interactive guided explanation: one small learning step at a time.
+ const guideItems=[
+  {kind:'idea',title:'الفكرة ببساطة',text:intro},
+  ...(uses||[]).map((text,i)=>({kind:'use',title:'متى نستخدمها؟ · '+(i+1),text})),
+  ...(forms||[]).map((text,i)=>({kind:'form',title:'كيف نكوّنها؟ · '+(i+1),text})),
+  ...getExamples(g).map((x,i)=>({kind:'example',title:'مثال تطبيقي · '+(i+1),en:x[0],ar:x[1]}))
+ ];
+ guideStep=Math.min(guideStep,Math.max(0,guideItems.length-1));
+ const guide=el('section','grx-section');
+ guide.style.cssText='border:2px solid var(--accent);border-radius:15px;padding:14px;margin:14px 0;background:var(--paper-2)';
+ const gh=el('div','grx-kicker','تعلّم تفاعلي · خطوة بخطوة');
+ const gt=el('h3','','لننتقل معاً من الفكرة إلى المثال');
+ const count=el('p','grx-muted',(guideStep+1)+' من '+guideItems.length);
+ const track=el('div','grx-progress');track.style.cssText='height:7px;background:var(--line);border-radius:9px;overflow:hidden;margin:8px 0 14px';
+ const fill=el('div','');fill.style.cssText='height:100%;width:'+((guideStep+1)/guideItems.length*100)+'%;background:var(--accent);border-radius:9px';
+ track.append(fill);
+ const currentStep=guideItems[guideStep];
+ const body=el('div','grx-example');body.style.cssText='min-height:115px;padding:12px;background:var(--paper);border-radius:12px';
+ body.append(el('strong','',currentStep.title));
+ if(currentStep.kind==='example'){
+  const en=el('div','grx-en',currentStep.en),ar=el('div','grx-ar',currentStep.ar);
+  en.style.cssText='font-size:21px;margin-top:10px';
+  attachGrammarExampleAudio(en,currentStep.en,currentStep.ar,intro);
+  body.append(en,ar,grammarSpeechButton(currentStep.en,false));
+ }else{
+  body.append(el('p','grx-paragraph',currentStep.text));
+  body.append(grammarSpeechButton(currentStep.text,true));
+ }
+ const nav=el('div','grx-actions');nav.style.cssText='display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;margin-top:12px';
+ nav.append(btn('← الخطوة السابقة','btn ghost',()=>{guideStep=Math.max(0,guideStep-1);renderLesson();}));
+ nav.append(btn(guideStep===guideItems.length-1?'إعادة من البداية':'الخطوة التالية ←','btn primary',()=>{guideStep=guideStep===guideItems.length-1?0:guideStep+1;renderLesson();}));
+ if(guideStep===0)nav.firstChild.disabled=true;
+ guide.append(gh,gt,count,track,body,nav);
+ page.append(guide);
  page.append(el('div','grx-open-note','🔓 هذا الدرس مفتوح مباشرة، ولا يشترط اجتياز أي اختبار سابق.'));
  const uses=d.uses||[];
  const intro=d.intro||(uses.length
