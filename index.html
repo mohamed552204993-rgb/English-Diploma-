@@ -9505,7 +9505,7 @@ function setSess(j){set(KS,JSON.stringify({access_token:j.access_token,refresh_t
 function hasSess(){return !!getSess()}
 function claims(t){try{return JSON.parse(decodeURIComponent(escape(atob(String(t).split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))))}catch(e){return {}}}
 function who(){var s=getSess(),c=s?claims(s.access_token):{};return {email:c.email||'',name:(c.user_metadata&&c.user_metadata.full_name)||''}}
-function cfg(){try{return typeof sbCfg==='function'?sbCfg():null}catch(e){return null}}
+function cfg(){try{var c=window.SUPABASE_CONFIG;if(c&&c.url&&c.key)return c;return typeof sbCfg==='function'?sbCfg():null}catch(e){return null}}
 function redirect(){return location.origin+location.pathname.replace(/index\.html$/,'')}
 function toastS(t){try{toast(t)}catch(e){}}
 function msg(t,kind){msgEl.textContent=t||'';msgEl.className='gt-msg'+(t?' show':'')+(kind?' '+kind:'')}
