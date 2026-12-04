@@ -138,27 +138,33 @@ async function aiQuiz(){const w=IT.filter(i=>K.it[i.k]&&K.it[i.k].w>0).sort((a,b
 
 async function mic(){
  const it=ses.items[ses.in],m=$('#mr'),btn=document.querySelector('button[onclick="mic()"]');
- const Rec=window.SpeechRecognition||window.webkitSpeechRecognition;
+ const host=(window.parent&&window.parent!==window)?window.parent:window;
+ const nativeRec=host.NativeSpeechRecognitionAdapter;
+ const Rec=nativeRec||window.SpeechRecognition||window.webkitSpeechRecognition||host.SpeechRecognition||host.webkitSpeechRecognition;
  const nm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9 ]/g,'').trim();
  const tg=nm(it.w);
  if(!m)return;
  if(!Rec){m.textContent='التعرف على الكلام غير مدعوم في هذا المتصفح. جرّب Chrome على Android.';return;}
- if(!window.isSecureContext){m.textContent='الميكروفون يحتاج اتصالاً آمناً (HTTPS). افتح التطبيق من رابطه الآمن.';return;}
- if(!navigator.mediaDevices||typeof navigator.mediaDevices.getUserMedia!=='function'){m.textContent='الوصول إلى الميكروفون غير متاح في هذه البيئة.';return;}
+ if(!nativeRec){
+  if(!window.isSecureContext){m.textContent='الميكروفون يحتاج اتصالاً آمناً (HTTPS). افتح التطبيق من رابطه الآمن.';return;}
+  if(!navigator.mediaDevices||typeof navigator.mediaDevices.getUserMedia!=='function'){m.textContent='الوصول إلى الميكروفون غير متاح في هذه البيئة.';return;}
+ }
  if(btn)btn.disabled=true;
- m.textContent='جارٍ التحقق من إذن الميكروفون...';
+ m.textContent=nativeRec?'جارٍ طلب إذن الميكروفون من التطبيق...':'جارٍ التحقق من إذن الميكروفون...';
  let stream=null;
- try{
-  stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
-  stream.getTracks().forEach(t=>t.stop());
-  stream=null;
-  await new Promise(resolve=>setTimeout(resolve,250));
- }catch(e){
-  const n=e&&e.name||'';
-  m.textContent=/NotAllowed|PermissionDenied/.test(n)?'لم يُسمح بالميكروفون. فعّل إذنه من إعدادات التطبيق أو المتصفح ثم أعد المحاولة.':/NotFound|DevicesNotFound/.test(n)?'لم يتم العثور على ميكروفون في الجهاز.':/NotReadable|TrackStart|Abort/.test(n)?'الميكروفون مشغول بتطبيق آخر. أغلقه ثم أعد المحاولة.':'تعذّر الوصول إلى الميكروفون. تحقق من الإذن ثم أعد المحاولة.';
-  if(btn)btn.disabled=false;
-  return;
- }finally{if(stream)try{stream.getTracks().forEach(t=>t.stop())}catch(e){}}
+ if(!nativeRec){
+  try{
+   stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+   stream.getTracks().forEach(t=>t.stop());
+   stream=null;
+   await new Promise(resolve=>setTimeout(resolve,250));
+  }catch(e){
+   const n=e&&e.name||'';
+   m.textContent=/NotAllowed|PermissionDenied/.test(n)?'لم يُسمح بالميكروفون. فعّل إذنه من إعدادات التطبيق أو المتصفح ثم أعد المحاولة.':/NotFound|DevicesNotFound/.test(n)?'لم يتم العثور على ميكروفون في الجهاز.':/NotReadable|TrackStart|Abort/.test(n)?'الميكروفون مشغول بتطبيق آخر. أغلقه ثم أعد المحاولة.':'تعذّر الوصول إلى الميكروفون. تحقق من الإذن ثم أعد المحاولة.';
+   if(btn)btn.disabled=false;
+   return;
+  }finally{if(stream)try{stream.getTracks().forEach(t=>t.stop())}catch(e){}}
+ }
  let r;
  try{r=new Rec();}catch(e){m.textContent='تعذّر تشغيل خدمة التعرف على الكلام.';if(btn)btn.disabled=false;return;}
  r.lang='en-US';r.maxAlternatives=5;r.interimResults=false;
