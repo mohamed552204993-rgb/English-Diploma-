@@ -1,6 +1,6 @@
 // Public Supabase client configuration.
-// This publishable key is intended for use in browser/mobile clients.
+// Publishable keys are intended for browser/mobile clients.
 window.SUPABASE_CONFIG = {
-  url: 'https://xvegymtfumqupiuxoizg.supabase.co',
-  key: 'sb_publishable_wNH2fzXp-MHSd9AVDwEaFg_k24b0pYq'
+  url: 'https://seerwlfzfbiunhghynch.supabase.co',
+  key: 'sb_publishable_5rLCTydWUpI7uNQo5nRQbA_4k90yixl'
 };
