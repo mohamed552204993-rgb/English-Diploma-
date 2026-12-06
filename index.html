@@ -6093,12 +6093,12 @@ function renderSpeak(ex,host,prev,cb){host.innerHTML='';
   const slow=h('button',{type:'button',class:'btn ghost',onclick:()=>speak(ex.s,true)},'🐢 ببطء');
   const mic=h('button',{type:'button',class:'btn',id:'mic',onclick:go},'🎤 ابدأ التسجيل');
   host.append(h('div',{class:'row'},mic,slow),st);
-  function done(heard){const tw=norm(ex.s).split(' '),hw=norm(heard).split(' '),miss=tw.filter(w=>!hw.includes(w)),ratio=(tw.length-miss.length)/tw.length,ok=ratio>=.8;
+  function done(heard){const tw=norm(fixNum(ex.s)).split(' '),hw=norm(fixNum(heard)).split(' '),miss=tw.filter(w=>!hw.includes(w)),ratio=(tw.length-miss.length)/tw.length,ok=ratio>=.8;
     mic.hidden=true;if(cb)cb({ok,heard});fb(host,ok,ex.s,`سمعتُ: <span class="en" dir="ltr">${heard}</span>${miss.length?'<br>كلمات لم أتعرف عليها: <span class="en" dir="ltr">'+miss.join(', ')+'</span>':''}`);}
   async function go(){const Rec=SR();if(!Rec){st.textContent='متصفحك لا يدعم التعرف على الكلام. جرّب Chrome.';return;}
     if(!(await micEnsure())){st.textContent=micMsg(micCode());return;}
     const r=new Rec();r.lang=S.accent==='UK'?'en-GB':'en-US';r.maxAlternatives=3;r.interimResults=false;mic.disabled=true;st.textContent='🎙️ تحدّث الآن...';
-    r.onresult=ev=>{r.__got=1;const alts=Array.from(ev.results[0]).map(a=>a.transcript);const sc=t=>{const hw=norm(t).split(' ');return norm(ex.s).split(' ').filter(w=>hw.includes(w)).length;};done(alts.sort((a,b)=>sc(b)-sc(a))[0]||'');};
+    r.onresult=ev=>{r.__got=1;const alts=Array.from(ev.results[0]).map(a=>a.transcript);const sc=t=>{const hw=norm(fixNum(t)).split(' ');return norm(fixNum(ex.s)).split(' ').filter(w=>hw.includes(w)).length;};done(alts.sort((a,b)=>sc(b)-sc(a))[0]||'');};
     r.onerror=ev=>{r.__err=1;mic.disabled=false;{const e=ev.error;st.textContent=e==='not-allowed'?(micErr=micDenied(),(()=>{try{localStorage.removeItem('dipl-en-mic');}catch(x){}})(),micMsg(micErr.code)):e==='service-not-allowed'?micMsg('service'):e==='audio-capture'?micMsg('notfound'):e==='network'?'التعرف على الكلام في المتصفح يحتاج اتصالاً بالإنترنت. أعد المحاولة عند الاتصال.':e==='no-speech'?'لم أسمع صوتاً. اقترب من الميكروفون وأعد المحاولة.':e==='aborted'?'أُوقف التسجيل. أعد المحاولة.':'تعذر التسجيل ('+e+'). أعد المحاولة.';}};
     r.onnomatch=()=>{mic.disabled=false;st.textContent='لم أسمع شيئاً واضحاً. أعد المحاولة.';};const tm=setTimeout(()=>{try{r.stop();}catch(x){}},12000);r.onend=()=>{clearTimeout(tm);if(!r.__got&&!r.__err){mic.disabled=false;st.textContent='انتهى التسجيل دون سماع كلام. أعد المحاولة.';}};
     try{r.start();}catch(x){mic.disabled=false;st.textContent='تعذر بدء التسجيل.';}}
@@ -6329,7 +6329,10 @@ const _rx4=renderEx;renderEx=function(ex,host,prev,cb){
 
 /* speaking exercise: big mic, live text, word-by-word colours, 3 tries, "can't speak now" */
 const NUM='zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(' ');
-const fixNum=t=>String(t).replace(/\b(\d+)\b/g,(m,n)=>NUM[+n]||m);
+const fixNum=t=>String(t)
+  .replace(/[٠-٩۰-۹]/g,d=>String(d.charCodeAt(0)-(d>='٠'&&d<='٩'?0x660:0x6f0)))
+  .replace(/\b(\d{1,2})\b/g,(m,n)=>NUM[+n]!==undefined?String(+n):m)
+  .replace(/\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)\b/gi,w=>String(NUM.indexOf(w.toLowerCase())));
 renderSpeak=function(ex,host,prev,cb){host.innerHTML='';
   const words=ex.s.split(/\s+/).filter(Boolean),wEls=words.map(w=>h('span',{class:'sw'},w));
   const sent=h('div',{class:'en sentw',dir:'ltr'},...wEls.flatMap((x,i)=>i?[' ',x]:[x]));
