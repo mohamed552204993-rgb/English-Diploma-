@@ -10796,13 +10796,15 @@ function showGrammarMeaning(text,english,why,usage,forms){
  actions.append(audio,close);pop.append(actions);document.body.append(pop);
 }
 function attachGrammarExampleAudio(node,english,arabic,why,usage,forms){
- node.style.cursor='pointer';node.setAttribute('role','button');node.setAttribute('tabindex','0');
- node.title='ضغطة واحدة: استمع للجملة. ضغطة مطوّلة: المعنى وسبب الاستخدام';
- let timer=null,long=false,ignoreClick=false;
- node.addEventListener('pointerdown',()=>{long=false;ignoreClick=false;timer=setTimeout(()=>{long=true;ignoreClick=true;showGrammarMeaning(arabic,english,why,usage,forms);},520);});
- ['pointerup','pointerleave','pointercancel'].forEach(ev=>node.addEventListener(ev,()=>{if(timer)clearTimeout(timer);timer=null;}));
- node.addEventListener('click',ev=>{if(ignoreClick||long){ev.preventDefault();ev.stopPropagation();ignoreClick=false;long=false;return;}if(window.speak)window.speak(english);else if(typeof speak==='function')speak(english);});
- node.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();if(window.speak)window.speak(english);else if(typeof speak==='function')speak(english);}});
+ /* Reuse the exact A1 lesson interaction from Phase 2:
+    one tap speaks only the English sentence; long-press on a word
+    opens the shared dictionary card for that word. */
+ node.classList.add('en');
+ node.setAttribute('dir','ltr');
+ node.setAttribute('tabindex','0');
+ node.setAttribute('role','button');
+ node.style.cursor='pointer';
+ node.title='ضغطة واحدة: استمع للجملة الإنجليزية. ضغطة مطوّلة على كلمة: معناها';
 }
 function renderLesson(){
  const page=$('#page');page.textContent='';
