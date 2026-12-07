@@ -20,9 +20,7 @@ const OPTIONAL = [
   './cover.png',
   './logo.png',
   './supabase-config.js',
-  './foundation-stage.js',
   './native-plugins.js',
-  './leon-foundation.html'
 ];
 
 self.addEventListener('install', (event) => {
