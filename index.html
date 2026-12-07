@@ -10803,95 +10803,76 @@ function attachGrammarExampleAudio(node,english,arabic,why,usage,forms){
  node.setAttribute('tabindex','0');
  node.title='اضغط مرة لسماع الجملة فقط، أو اضغط مطولاً على كلمة لمعناها بالعربية';
  node.style.cursor='pointer';
+ node.style.touchAction='pan-y';
+ node.dataset.grammarInteractive='true';
 }
 function renderLesson(){
  const page=$('#page');page.textContent='';
  const g=current,d=D[g[1]]||{};
- /* Match the A1 lesson shell: breadcrumb, progress strip, and one lesson body. */
+ /* Keep the exact A1 lesson shell: breadcrumb, progress strip, one h2 and one .tip body. */
  page.innerHTML='<div class="crumb">'+g[0]+' · '+g[2]+'</div><div class="seg"><i class="n"></i><i></i><i></i><i></i></div><div id="pg"></div>';
  const pg=$('#pg',page);
+ const tip=el('div','tip');
  const uses=d.uses||[],forms=d.form||g[6]||[];
  const intro=d.intro||(uses.length
-  ? 'بأبسط طريقة: نستخدم قاعدة «'+g[3]+'» عندما نريد أن نقول: '+uses[0]+'. ابدأ بفهم هذا الاستخدام، ثم لاحظ شكل الجملة في الأمثلة.'
+  ? 'بأبسط طريقة: نستخدم قاعدة «'+g[3]+'» عندما نريد أن نقول: '+uses[0]+'.'
   : (g[4]||'هذه القاعدة تساعدك على تكوين جملة صحيحة باللغة الإنجليزية.'));
- const block=(heading,content)=>{
-  pg.append(el('h2','',heading));
-  const body=el('div','tip');body.append(content);pg.append(body);
+ const para=(txt,cls)=>tip.append(el('p',cls||'',txt));
+ const heading=(txt)=>tip.append(el('h3','',txt));
+ const sentence=(english,arabic,extra)=>{
+  const en=el('p','en say '+(extra||''),english);
+  attachGrammarExampleAudio(en,english,arabic||'', '',uses,forms);
+  tip.append(en);
+  if(arabic)para(arabic,'a');
  };
- const paragraph=(txt)=>el('p','',txt);
- const interactive=(sentence,translation,extraClass)=>{
-  const line=el('div','',null);
-  const en=el('p','en say '+(extraClass||''),sentence);
-  attachGrammarExampleAudio(en,sentence,translation,'',uses,forms);
-  line.append(en);
-  if(translation)line.append(el('p','a',translation));
-  return line;
- };
- const mixedUse=(txt)=>{
+ const interactiveUse=(txt)=>{
   const i=txt.indexOf(':');
   if(i>0&&/[A-Za-z]/.test(txt.slice(i+1))){
-   const wrap=el('div','');wrap.append(paragraph(txt.slice(0,i+1)));
-   txt.slice(i+1).split(/;\\s*/).forEach(part=>{
-    const sentence=part.trim();if(sentence)wrap.append(interactive(sentence,''));
+   para(txt.slice(0,i+1));
+   txt.slice(i+1).split(/;\s*/).forEach(part=>{
+    const s=part.trim();if(s)sentence(s,'');
    });
-   return wrap;
-  }
-  return paragraph(txt);
+  }else para(txt);
  };
  pg.append(btn('← كل القواعد','btn ghost',goList));
- pg.append(el('div','grx-kicker',g[0]+' · درس متاح'));
- pg.append(el('h1','',g[2]));
- pg.append(el('p','grx-ar-title',g[3]));
- pg.append(el('p','note','طريقة التفاعل مثل دروس A1: ضغطة على الجملة لسماعها، وضغطة مطوّلة على الكلمة لمعناها.'));
- const beginner=el('div','');
- beginner.append(paragraph('قبل القاعدة، تذكّر أن الجملة الإنجليزية غالباً تتكوّن من شخص أو شيء نتحدث عنه، ثم كلمة تخبرنا ماذا يفعل أو كيف حاله.'));
- beginner.append(paragraph('مثال: I work. معناها: أنا أعمل. I هو الشخص، وwork هو الفعل.'));
- block('قبل أن نبدأ: كيف تتكوّن الجملة؟',beginner);
- const simple=el('div','');
- simple.append(paragraph('سنبدأ من الصفر. لا تحتاج إلى معرفة أسماء القواعد أو حفظ المصطلحات. فكّر أولاً: ما المعنى الذي تريد قوله بالعربية؟ ثم تعلّم الشكل الإنجليزي الذي يوصلك إلى هذا المعنى.'));
- simple.append(paragraph(intro));
- simple.append(paragraph('اقرأ الفكرة، ثم انتقل إلى الأمثلة الإنجليزية. اضغط على الجملة لسماعها، واضغط مطولاً على أي كلمة لمعرفة معناها.'));
- block('1. شرح مبسّط من الصفر',simple);
- const useBox=el('div','');
- uses.forEach(x=>useBox.append(mixedUse(x)));
- block('2. متى أستخدم هذه القاعدة؟',useBox);
- const formBox=el('div','');
- forms.forEach((f,i)=>formBox.append(paragraph((i+1)+'. '+f)));
- block('3. كيف أركّب الجملة خطوة خطوة؟',formBox);
- const guided=el('div','');
- (g[7]||[]).slice(0,3).forEach((q,i)=>{
-  const item=el('div','');
-  item.append(paragraph('مثال '+(i+1)+': '+q[0]));
-  item.append(paragraph('الإجابة الصحيحة: '+q[1][q[3]||0]));
-  item.append(paragraph('فكّر هكذا: '+q[2]));
-  guided.append(item);
- });
- if((g[7]||[]).length)block('4. تعلّم كيف تختار الإجابة بنفسك',guided);
- const examples=el('div','');
- getExamples(g).forEach((x,i)=>{
-  const row=interactive(x[0],x[1]);
-  row.insertBefore(el('span','grx-num',String(i+1)),row.firstChild);
-  row.style.cssText='display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line)';
-  examples.append(row);
- });
- block('5. أمثلة تسمعها وتفهم معناها',examples);
- const errors=el('div','');
- (d.errors||[]).forEach((x,i)=>{
-  const row=el('div','');row.style.cssText='padding:8px 0;border-bottom:1px solid var(--line)';
-  const wrong=interactive(x[0],'','grx-wrong');
-  wrong.insertBefore(el('span','', '✘ '),wrong.firstChild);
-  const correct=interactive(x[1],'','grx-correct');
-  correct.insertBefore(el('span','', '✓ '),correct.firstChild);
-  row.append(wrong,correct,paragraph('لماذا؟ '+x[2]));
-  errors.append(row);
- });
- block('6. أخطاء شائعة وتصحيحها',errors);
- const compare=el('div','');compare.append(list(g[6]||[]));
- block('7. قارن ولاحظ الفرق',compare);
+ pg.append(el('h2','','شرح القاعدة'));
+ para(intro);
+ para('سنبدأ من الصفر. لا تحتاج إلى معرفة أسماء القواعد. اقرأ المثال الإنجليزي، واضغط على الجملة مرة لسماعها، أو اضغط مطولاً على كلمة لمعرفة معناها بالعربية.');
+ heading('متى أستخدم هذه القاعدة؟');
+ uses.forEach(interactiveUse);
+ heading('كيف أركّب الجملة؟');
+ forms.forEach((f,i)=>para((i+1)+'. '+f));
+ const guided=g[7]||[];
+ if(guided.length){
+  heading('أمثلة تساعدك على الفهم');
+  guided.slice(0,3).forEach((q,i)=>{
+   para('مثال '+(i+1)+': '+q[0]);
+   para('الإجابة الصحيحة: '+q[1][q[3]||0]);
+   para('السبب: '+q[2]);
+  });
+ }
+ heading('أمثلة تسمعها وتفهم معناها');
+ getExamples(g).forEach(x=>sentence(x[0],x[1]));
+ const errors=d.errors||[];
+ if(errors.length){
+  heading('انتبه إلى الأخطاء الشائعة');
+  errors.forEach(x=>{
+   sentence('✘ '+x[0],'','grx-wrong');
+   sentence('✓ '+x[1],'','grx-correct');
+   para('لماذا؟ '+x[2]);
+  });
+ }
+ if(g[6]&&g[6].length){
+  heading('قارن ولاحظ الفرق');
+  g[6].forEach(x=>para(x));
+ }
  const notes=d.notes||['اقرأ المثال الإنجليزي ثم اسمعه أكثر من مرة.','لاحظ ترتيب الكلمات ولا تغيّره عشوائياً.','جرّب تكوين جملة من حياتك باستخدام القاعدة.'];
- const noteBox=el('div','');noteBox.append(list(notes));block('8. تذكّر هذه النقاط',noteBox);
- const call=el('div','grx-test-callout');
- call.append(el('strong','','اختبار إتقان القاعدة'),el('p','','15 سؤالاً متنوعاً: اختيار من متعدد، صح وخطأ، ترتيب كلمات، وترجمة في الاتجاهين.'),btn('ابدأ الاختبار · 15 سؤالاً','btn primary',startQuiz));
+ heading('تذكّر');
+ notes.forEach(x=>para('• '+x));
+ pg.append(tip);
+ const call=el('div','');
+ call.style.cssText='margin-top:16px;padding-top:12px;border-top:1px solid var(--line)';
+ call.append(el('h2','','اختبر فهمك'),el('p','note','15 سؤالاً متنوعاً على القاعدة نفسها.'),btn('ابدأ الاختبار · 15 سؤالاً','btn',startQuiz));
  pg.append(call);
 }function startQuiz(){
  const g=current,d=D[g[1]]||{},examples=getExamples(g);
