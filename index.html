@@ -10870,7 +10870,7 @@ function renderLesson(){
  const examples=el('div','');
  getExamples(g).forEach((x,i)=>{
   const row=interactive(x[0],x[1]);
-  row.prepend(el('span','grx-num',String(i+1)));
+  row.insertBefore(el('span','grx-num',String(i+1)),row.firstChild);
   row.style.cssText='display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line)';
   examples.append(row);
  });
@@ -10879,9 +10879,9 @@ function renderLesson(){
  (d.errors||[]).forEach((x,i)=>{
   const row=el('div','');row.style.cssText='padding:8px 0;border-bottom:1px solid var(--line)';
   const wrong=interactive(x[0],'','grx-wrong');
-  wrong.prepend(el('span','', '✘ '));
+  wrong.insertBefore(el('span','', '✘ '),wrong.firstChild);
   const correct=interactive(x[1],'','grx-correct');
-  correct.prepend(el('span','', '✓ '));
+  correct.insertBefore(el('span','', '✓ '),correct.firstChild);
   row.append(wrong,correct,paragraph('لماذا؟ '+x[2]));
   errors.append(row);
  });
