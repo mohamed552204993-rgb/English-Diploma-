@@ -7278,31 +7278,86 @@ window.__G=G;
 const sv=()=>{if(!S.gram)S.gram={};return S.gram;};
 let lvl='A1',cur=null,ans={};
 const prev=render;
+const sentence=(en,ar)=>[
+  h('p',{},h('span',{class:'en say',dir:'ltr',role:'button',tabindex:'0'},en)),
+  h('p',{class:'note'},ar)
+];
 render=function(){
   if(R.view!=='grammar')return prev();
   const page=$('#page');page.textContent='';
-  page.append(h('button',{type:'button',class:'btn',onclick:()=>{R.view='index';render();}},'← الرئيسية'),h('h1',{},'📘 القواعد'));
+  page.append(
+    h('button',{type:'button',class:'btn',onclick:()=>{R.view='index';render();}},'← الرئيسية'),
+    h('h1',{},'📘 القواعد')
+  );
   if(!cur){
-    page.append(h('div',{class:'lvls'},...['A1','A2','B1','B2','C1','C2'].map(l=>h('button',{type:'button',class:'lv','aria-pressed':String(l===lvl),onclick:()=>{lvl=l;render();}},h('b',{},l)))));
-    G.filter(g=>g[0]===lvl).forEach(g=>{const sc=sv()[g[1]];page.append(h('button',{type:'button',class:'btn',style:'width:100%;margin:6px 0;text-align:start',onclick:()=>{cur=g;ans={};render();window.scrollTo(0,0);}},(sc!=null?'✓ ':'')+g[2]+' · '+g[3]+(sc!=null?' ('+sc+'%)':'')));});
+    page.append(h('div',{class:'lvls'},...['A1','A2','B1','B2','C1','C2'].map(l=>
+      h('button',{type:'button',class:'lv','aria-pressed':String(l===lvl),onclick:()=>{lvl=l;render();}},h('b',{},l))
+    )));
+    const lessons=h('div',{class:'lessons'});
+    G.filter(g=>g[0]===lvl).forEach((g,i)=>{
+      const sc=sv()[g[1]];
+      lessons.append(h('button',{type:'button',class:'lrow',onclick:()=>{cur=g;ans={};render();window.scrollTo(0,0);}},
+        h('span',{class:'lno'},String(i+1)),
+        h('span',{class:'ltxt'},
+          h('span',{class:'en',dir:'ltr'},g[2]),
+          h('small',{},g[3]+' · '+(sc!=null?'أعلى نتيجة '+sc+'%':'ابدأ الدرس'))
+        )
+      ));
+    });
+    page.append(lessons);
     return;
   }
   const g=cur;
-  const explanation=h('div',{class:'grammar-explanation'});
-  String(g[4]||'').split(/(?<=[.!?؟])\s+/u).filter(Boolean).forEach(line=>explanation.append(h('p',{style:'margin:6px 0;line-height:1.9'},line)));
-  page.append(h('button',{type:'button',class:'btn',onclick:()=>{cur=null;render();}},'← المواضيع'),h('h2',{},g[2]+' · '+g[3]),h('h3',{},'الشرح'),explanation,h('h3',{},'أمثلة'));
-  g[5].forEach(x=>page.append(h('div',{class:'wp-r'},h('div',{class:'en',dir:'ltr'},x[0]),h('small',{},x[1]))));
-  page.append(h('h3',{},'مقارنة'),...g[6].map(t=>h('p',{class:'note'},t)),h('h3',{},'تمارين'));
-  g[7].forEach((q,qi)=>{const box=h('div',{class:'wp-r'},h('div',{class:'en',dir:'ltr'},q[0])),fb=h('small',{});
-    q[1].map((t,i)=>[t,i]).sort((a,b)=>((a[1]*5+qi*3)%7)-((b[1]*5+qi*3)%7)).forEach(([t,i])=>{
-      const b=h('button',{type:'button',class:'btn',style:'display:block;width:100%;margin:4px 0',dir:'ltr'},t);
-      b.onclick=()=>{if(ans[qi]!=null)return;ans[qi]=i===0;b.textContent=(i===0?'✓ ':'✗ ')+t;fb.textContent=(i===0?'صح. ':'خطأ. ')+q[2];
-        if(Object.keys(ans).length===g[7].length){const sc=Math.round(100*Object.values(ans).filter(Boolean).length/g[7].length);sv()[g[1]]=Math.max(sc,sv()[g[1]]||0);
-          if(sc<100){if(!S.gramWeak)S.gramWeak={};S.gramWeak[g[1]]=(S.gramWeak[g[1]]||0)+1;}save();toast('نتيجتك: '+sc+'%');}};
-      box.append(b);});box.append(fb);page.append(box);});
+  page.append(
+    h('div',{class:'crumb'},g[0]+' · القواعد'),
+    h('button',{type:'button',class:'btn ghost',onclick:()=>{cur=null;render();}},'← المواضيع'),
+    h('h2',{},g[2]),
+    h('h2',{},'الشرح'),
+    h('div',{class:'tip'},h('p',{},g[4]||''))
+  );
+  page.append(h('h2',{},'أمثلة'));
+  const examples=h('div',{class:'tip'});
+  g[5].forEach(x=>examples.append(...sentence(x[0],x[1])));
+  page.append(examples);
+  if(g[6]&&g[6].length){
+    page.append(h('h2',{},'ملاحظات مهمة'));
+    const notes=h('div',{class:'tip'});
+    g[6].forEach(t=>notes.append(h('p',{class:'note'},t)));
+    page.append(notes);
+  }
+  page.append(h('h2',{},'تمارين'));
+  g[7].forEach((q,qi)=>{
+    const box=h('div',{class:'prow'});
+    box.append(h('p',{class:'q',dir:'auto'},q[0]));
+    const options=h('div',{class:'opts'});
+    const feedback=h('div',{});
+    let locked=false;
+    q[1].map((t,i)=>[t,i]).sort((x,y)=>((x[1]*5+qi*3)%7)-((y[1]*5+qi*3)%7)).forEach(([t,i])=>{
+      const btn=h('button',{type:'button',class:'opt',dir:'auto'},t);
+      btn.onclick=()=>{
+        if(locked)return;
+        locked=true;ans[qi]=i===0;
+        options.querySelectorAll('button').forEach((other)=>{
+          other.disabled=true;
+          if(other===btn&&i!==0)other.classList.add('wrong');
+          if(other.textContent===q[1][0])other.classList.add('right');
+        });
+        fb(box,i===0,q[1][0],q[2]);
+        if(Object.keys(ans).length===g[7].length){
+          const sc=Math.round(100*Object.values(ans).filter(Boolean).length/g[7].length);
+          sv()[g[1]]=Math.max(sc,sv()[g[1]]||0);
+          if(sc<100){if(!S.gramWeak)S.gramWeak={};S.gramWeak[g[1]]=(S.gramWeak[g[1]]||0)+1;}
+          save();toast('نتيجتك: '+sc+'%');
+        }
+      };
+      options.append(btn);
+    });
+    box.append(options,feedback);page.append(box);
+  });
 };
 function mount(){const t=document.getElementById('lsBtn')||document.getElementById('rdBtn')||document.getElementById('nbBtn');if(!t||document.getElementById('grBtn'))return;
   t.after(h('button',{type:'button',id:'grBtn',class:'btn',style:'padding:6px 12px;margin-inline-start:8px',onclick:()=>{cur=null;R.view='grammar';render();window.scrollTo(0,0);}},'📘 القواعد'));}
+
 mount();
 })();
 </script>
