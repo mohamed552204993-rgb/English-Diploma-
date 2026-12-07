@@ -10848,8 +10848,8 @@ function showGrammarMeaning(text,english,why,usage,forms){
  if(usage&&usage.length){pop.append(el('strong','','متى نستخدم القاعدة؟'));const ul=el('ul','grx-list');usage.forEach(x=>ul.append(el('li','',x)));pop.append(ul);}
  if(forms&&forms.length){pop.append(el('strong','','كيف ركّبنا الجملة؟'));const ul=el('ul','grx-list');forms.forEach(x=>ul.append(el('li','',x)));pop.append(ul);}
  const actions=el('div','');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap';
- const audio=grammarSpeechButton(text,true),close=el('button','grx-audio-btn','إغلاق');close.type='button';close.style.cssText=audio.style.cssText;close.onclick=()=>pop.remove();
- actions.append(audio,close);pop.append(actions);document.body.append(pop);
+ const close=el('button','grx-audio-btn','إغلاق');close.type='button';close.style.cssText='border:1px solid var(--line);background:var(--paper-2);color:var(--ink);border-radius:9px;padding:7px 11px;margin:7px 0;font:inherit;font-size:13px;cursor:pointer';close.onclick=()=>pop.remove();
+ actions.append(close);pop.append(actions);document.body.append(pop);
 }
 function attachGrammarExampleAudio(node,english,arabic,why,usage,forms){
  /* Reuse the A1 lesson's delegated pointer gestures and shared dictionary:
