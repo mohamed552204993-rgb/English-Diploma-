@@ -10782,22 +10782,24 @@ function grammarSpeechButton(text,arabic){
  b.addEventListener('click',()=>arabic?speakArabic(text):(window.speak?window.speak(text):toast('الصوت الإنجليزي غير متاح')));
  return b;
 }
-function showGrammarMeaning(text,english,why){
+function showGrammarMeaning(text,english,why,usage,forms){
  let old=document.getElementById('grx-meaning-pop');if(old)old.remove();
  const pop=el('div','grx-meaning-pop');pop.id='grx-meaning-pop';
  pop.style.cssText='position:fixed;z-index:99999;inset:auto 14px 18px;padding:16px;background:var(--paper);color:var(--ink);border:2px solid var(--accent);border-radius:14px;box-shadow:0 8px 35px #0004;max-width:620px;margin:auto;line-height:1.9;max-height:70vh;overflow:auto';
  if(english){const en=el('div','grx-en',english);en.style.marginBottom='8px';pop.append(en);}
  const p=el('p','',text);p.style.margin='0 0 8px';pop.append(p);
  if(why){const w=el('p','', 'لماذا؟ '+why);w.style.cssText='margin:0 0 10px;color:var(--muted)';pop.append(w);}
+ if(usage&&usage.length){pop.append(el('strong','','متى نستخدم القاعدة؟'));const ul=el('ul','grx-list');usage.forEach(x=>ul.append(el('li','',x)));pop.append(ul);}
+ if(forms&&forms.length){pop.append(el('strong','','كيف ركّبنا الجملة؟'));const ul=el('ul','grx-list');forms.forEach(x=>ul.append(el('li','',x)));pop.append(ul);}
  const actions=el('div','');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap';
  const audio=grammarSpeechButton(text,true),close=el('button','grx-audio-btn','إغلاق');close.type='button';close.style.cssText=audio.style.cssText;close.onclick=()=>pop.remove();
  actions.append(audio,close);pop.append(actions);document.body.append(pop);
 }
-function attachGrammarExampleAudio(node,english,arabic,why){
+function attachGrammarExampleAudio(node,english,arabic,why,usage,forms){
  node.style.cursor='pointer';node.setAttribute('role','button');node.setAttribute('tabindex','0');
  node.title='ضغطة واحدة: استمع للجملة. ضغطة مطوّلة: المعنى وسبب الاستخدام';
  let timer=null,long=false,ignoreClick=false;
- node.addEventListener('pointerdown',()=>{long=false;ignoreClick=false;timer=setTimeout(()=>{long=true;ignoreClick=true;showGrammarMeaning(arabic,english,why);},520);});
+ node.addEventListener('pointerdown',()=>{long=false;ignoreClick=false;timer=setTimeout(()=>{long=true;ignoreClick=true;showGrammarMeaning(arabic,english,why,usage,forms);},520);});
  ['pointerup','pointerleave','pointercancel'].forEach(ev=>node.addEventListener(ev,()=>{if(timer)clearTimeout(timer);timer=null;}));
  node.addEventListener('click',ev=>{if(ignoreClick||long){ev.preventDefault();ev.stopPropagation();ignoreClick=false;long=false;return;}if(window.speak)window.speak(english);else if(typeof speak==='function')speak(english);});
  node.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();if(window.speak)window.speak(english);else if(typeof speak==='function')speak(english);}});
@@ -10848,15 +10850,15 @@ function renderLesson(){
  getExamples(g).forEach((x,i)=>{
   const row=el('div','grx-example'),txt=el('div','');
   const en=el('div','grx-en',x[0]),ar=el('div','grx-ar',x[1]);
-  attachGrammarExampleAudio(en,x[0],x[1],intro);txt.append(en,ar,grammarSpeechButton(x[0],false));
+  attachGrammarExampleAudio(en,x[0],x[1],'هذه الجملة مثال على قاعدة «'+g[3]+'». '+intro,uses,forms);txt.append(en,ar,grammarSpeechButton(x[0],false));
   row.append(el('span','grx-num',String(i+1)),txt);ex.append(row);
  });
  page.append(section('5. أمثلة تسمعها وتفهم معناها',ex));
  const errors=el('div','grx-errors');
  (d.errors||[]).forEach((x,i)=>{
   const row=el('div','grx-error'),wrong=el('div','grx-wrong','✗ '+x[0]),correct=el('div','grx-correct','✓ '+x[1]);
-  attachGrammarExampleAudio(wrong,x[0],'هذه صياغة غير صحيحة. '+x[2],x[2]);
-  attachGrammarExampleAudio(correct,x[1],'هذه هي الصياغة الصحيحة. '+x[2],x[2]);
+  attachGrammarExampleAudio(wrong,x[0],'هذه صياغة غير صحيحة. '+x[2],x[2],uses,forms);
+  attachGrammarExampleAudio(correct,x[1],'هذه هي الصياغة الصحيحة. '+x[2],x[2],uses,forms);
   row.append(wrong,correct,el('p','grx-why','لماذا؟ '+x[2]),grammarSpeechButton(x[1],false));errors.append(row);
  });
  page.append(section('6. أخطاء شائعة وتصحيحها',errors));
