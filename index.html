@@ -6863,8 +6863,9 @@ const WORD=/([A-Za-z][A-Za-z'’-]*)/g;
 function unitOf(t){
   if(!t||!t.closest)return null;
   if(t.closest(SKIP))return null;
-  const u=t.closest('.say')||t.closest('.en');
-  if(!u||!u.closest('#page'))return null;
+  /* Grammar examples opt into the very same A1 gesture engine explicitly. */
+  const u=t.closest('[data-grammar-interactive="true"]')||t.closest('.say')||t.closest('.en');
+  if(!u||(!u.closest('#page')&&!u.matches('[data-grammar-interactive="true"]')))return null;
   if(!/[A-Za-z]/.test(u.textContent))return null;
   return u;
 }
@@ -10798,10 +10799,13 @@ function showGrammarMeaning(text,english,why,usage,forms){
 function attachGrammarExampleAudio(node,english,arabic,why,usage,forms){
  /* Reuse the A1 lesson's delegated pointer gestures and shared dictionary:
     tap = speak this sentence only; long press a word = shared Arabic word card. */
+ /* Use the same .en/.say hooks as A1; no separate grammar click/audio system. */
  node.classList.add('en','say');
  node.setAttribute('dir','ltr');
  node.setAttribute('tabindex','0');
- node.title='اضغط مرة لسماع الجملة فقط، أو اضغط مطولاً على كلمة لمعناها بالعربية';
+ node.setAttribute('role','button');
+ node.setAttribute('aria-label','اضغط لسماع الجملة، أو اضغط مطولاً على كلمة لمعناها');
+ node.title='ضغطة واحدة: صوت الجملة فقط · ضغطة مطوّلة: معنى الكلمة بالعربية';
  node.style.cursor='pointer';
  node.style.touchAction='pan-y';
  node.dataset.grammarInteractive='true';
