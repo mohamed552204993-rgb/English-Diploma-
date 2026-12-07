@@ -10832,12 +10832,6 @@ function speakArabic(text){
   speechSynthesis.speak(u);
  }catch(e){toast('تعذّر تشغيل صوت الشرح العربي');}
 }
-function grammarSpeechButton(text,arabic){
- const b=el('button','grx-audio-btn',arabic?'🔊 استمع للشرح':'🔊 استمع للجملة');
- b.type='button';b.style.cssText='border:1px solid var(--line);background:var(--paper-2);color:var(--ink);border-radius:9px;padding:7px 11px;margin:7px 0;font:inherit;font-size:13px;cursor:pointer';
- b.addEventListener('click',()=>arabic?speakArabic(text):(window.speak?window.speak(text):toast('الصوت الإنجليزي غير متاح')));
- return b;
-}
 function showGrammarMeaning(text,english,why,usage,forms){
  let old=document.getElementById('grx-meaning-pop');if(old)old.remove();
  const pop=el('div','grx-meaning-pop');pop.id='grx-meaning-pop';
