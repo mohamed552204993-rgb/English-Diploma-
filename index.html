@@ -11043,4 +11043,45 @@ window.render=render;
   });
 })();
 </script>
+
+<script id="GRAMMAR_REMOVE_EXPLAIN_AUDIO_20261207">
+/* Remove only the grammar explanation-audio control; preserve sentence audio and A1 gestures. */
+(function(){
+  'use strict';
+  function isGrammar(){
+    return !!(window.R && R.view === 'grammar');
+  }
+  function removeExplanationControl(root){
+    if(!isGrammar() || !root || !root.querySelectorAll) return;
+    var nodes=root.querySelectorAll('button,[role="button"],input[type="button"],input[type="submit"]');
+    nodes.forEach(function(node){
+      var label=[
+        node.textContent || '',
+        node.getAttribute('aria-label') || '',
+        node.getAttribute('title') || '',
+        node.value || ''
+      ].join(' ').replace(/[🔊🎧]/g,' ').replace(/\s+/g,' ').trim();
+      if(/استمع\s*(?:إلى\s*)?(?:ال)?شرح|تشغيل\s*(?:صوت\s*)?(?:ال)?شرح|صوت\s*(?:ال)?شرح/i.test(label)){
+        node.remove();
+      }
+    });
+  }
+  function sweep(){
+    if(!isGrammar()) return;
+    var page=document.getElementById('page');
+    if(page) removeExplanationControl(page);
+    removeExplanationControl(document.body);
+  }
+  var observer=new MutationObserver(function(){sweep();});
+  function start(){
+    sweep();
+    observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['aria-label','title']});
+    document.addEventListener('click',function(){window.setTimeout(sweep,0);},true);
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',start,{once:true});
+  else start();
+  window.addEventListener('pageshow',sweep);
+})();
+</script>
+
 </body></html>
