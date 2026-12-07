@@ -10950,4 +10950,37 @@ window.render=render;
 })();
 </script>
 
+
+<script id="GRAMMAR_ROUTER_FIX_20261207">
+/* Route every visible Grammar entry to the latest interactive grammar renderer. */
+(function(){
+  function openLatestGrammar(){
+    try {
+      if (window.render && window.__hub) window.render();
+    } catch (e) { console.error('Grammar renderer:', e); }
+  }
+  if (window.__hub && typeof window.__hub.sections === 'function') {
+    var originalSections = window.__hub.sections;
+    window.__hub.sections = function(){
+      return originalSections().map(function(item){
+        if (item && item.t === 'القواعد') {
+          var originalGo = item.go;
+          return Object.assign({}, item, {go:function(){
+            if (typeof originalGo === 'function') originalGo();
+            window.setTimeout(openLatestGrammar, 0);
+          }});
+        }
+        return item;
+      });
+    };
+  }
+  document.addEventListener('click', function(ev){
+    var node = ev.target && ev.target.closest ? ev.target.closest('#grBtn, .hm-card') : null;
+    if (!node) return;
+    if (node.id === 'grBtn' || (node.classList.contains('hm-card') && /القواعد/.test(node.textContent || ''))) {
+      window.setTimeout(openLatestGrammar, 0);
+    }
+  });
+})();
+</script>
 </body></html>
