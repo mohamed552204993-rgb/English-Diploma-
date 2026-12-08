@@ -11044,48 +11044,43 @@ window.render=render;
 })();
 </script>
 
-<script id="GRAMMAR_REMOVE_EXPLAIN_AUDIO_20261207">
-/* Remove only the grammar explanation-audio control; preserve sentence audio and A1 gestures. */
+<script id="GRAMMAR_REMOVE_EXPLAIN_AUDIO_20261208">
+/* Remove only the dedicated grammar explanation button. Keep sentence and lesson audio intact. */
 (function(){
   'use strict';
-  function isGrammar(){
-    /* R is a top-level lexical constant, not window.R. Detect the actual grammar screen
-       from its own lesson markers so the cleanup works in every grammar renderer. */
-    var page=document.getElementById('page');
-    if(!page) return false;
-    if(page.querySelector('#pg')) return true;
-    return /شرح القاعدة|متى أستخدم هذه القاعدة|اختبار القاعدة|كل القواعد/.test(page.textContent || '');
+  function cleanLabel(node){
+    return [
+      node.textContent || '',
+      node.getAttribute('aria-label') || '',
+      node.getAttribute('title') || '',
+      node.value || ''
+    ].join(' ').replace(/[🔊🎧🔈🔉🔊]/g,' ').replace(/\\s+/g,' ').trim();
   }
-  function removeExplanationControl(root){
-    if(!isGrammar() || !root || !root.querySelectorAll) return;
-    var nodes=root.querySelectorAll('button,[role="button"],input[type="button"],input[type="submit"]');
-    nodes.forEach(function(node){
-      var label=[
-        node.textContent || '',
-        node.getAttribute('aria-label') || '',
-        node.getAttribute('title') || '',
-        node.value || ''
-      ].join(' ').replace(/[🔊🎧]/g,' ').replace(/\s+/g,' ').trim();
-      if(/استمع\s*(?:إلى\s*)?(?:ال)?شرح|تشغيل\s*(?:صوت\s*)?(?:ال)?شرح|صوت\s*(?:ال)?شرح/i.test(label)){
+  function sweep(){
+    var page=document.getElementById('page') || document;
+    page.querySelectorAll('button,[role="button"],input[type="button"],input[type="submit"]').forEach(function(node){
+      var label=cleanLabel(node);
+      if(/^استمع\\s*(?:إلى\\s*)?للشرح[.!؟،]*$/i.test(label) ||
+         /^استمع\\s*(?:إلى\\s*)?لشرح(?:\\s+القاعدة)?[.!؟،]*$/i.test(label) ||
+         /^استمع\\s*(?:إلى\\s*)?شرح(?:\\s+القاعدة)?[.!؟،]*$/i.test(label)){
         node.remove();
       }
     });
   }
-  function sweep(){
-    if(!isGrammar()) return;
-    var page=document.getElementById('page');
-    if(page) removeExplanationControl(page);
-    removeExplanationControl(document.body);
+  var queued=false;
+  function scheduleSweep(){
+    if(queued)return;
+    queued=true;
+    requestAnimationFrame(function(){queued=false;sweep();});
   }
-  var observer=new MutationObserver(function(){sweep();});
   function start(){
     sweep();
-    observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['aria-label','title']});
-    document.addEventListener('click',function(){window.setTimeout(sweep,0);},true);
+    new MutationObserver(scheduleSweep).observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['aria-label','title','value']});
+    document.addEventListener('click',scheduleSweep,true);
+    window.addEventListener('pageshow',scheduleSweep);
   }
-  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',start,{once:true});
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});
   else start();
-  window.addEventListener('pageshow',sweep);
 })();
 </script>
 
