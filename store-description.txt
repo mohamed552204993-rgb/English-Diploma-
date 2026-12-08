@@ -1,0 +1,53 @@
+ENGLISH DIPLOMA — GOOGLE PLAY STORE LISTING
+Support email: academyenglish900@gmail.com
+App name (Arabic): English Diploma – دبلوم الإنجليزي
+Short description (Arabic, <=80 chars):
+تعلّم الإنجليزية من الصفر إلى المتقدم بالدروس والقواعد والتمارين
+
+Full description (Arabic):
+ابدأ رحلتك في تعلّم اللغة الإنجليزية مع English Diploma، تطبيق تعليمي يساعدك على بناء مهاراتك خطوة بخطوة من المستوى المبتدئ إلى المستويات المتقدمة.
+
+ماذا ستجد في التطبيق؟
+• دروس منظمة لتعلّم المفردات والتعبيرات الإنجليزية.
+• شرح للقواعد مع أمثلة وتمارين.
+• تدريبات على القراءة والاستماع والكتابة والنطق.
+• اختبارات وأسئلة متنوعة لمراجعة ما تعلمته.
+• مراجعة للكلمات والأسئلة التي تحتاج إلى تدريب إضافي.
+• متابعة التقدم والنقاط وأيام التعلّم.
+• إمكانية حفظ التقدم على الجهاز، مع مزامنة سحابية اختيارية عند تسجيل الدخول.
+• وضع ضيف لا يتطلب إنشاء حساب.
+• إمكانية استخدام الدروس الأساسية دون اتصال بعد تحميل ملفات التطبيق أول مرة؛ وقد تتطلب بعض الخدمات اتصالاً بالإنترنت.
+
+التطبيق أداة تعليمية مساعدة، ولا يمنح شهادة أكاديمية أو اعتماداً رسمياً.
+
+English app name:
+English Diploma – Learn English
+
+Short description (English, <=80 chars):
+Learn English with lessons, grammar, practice, and progress tracking.
+
+Full description (English):
+Build your English skills step by step with English Diploma, a learning app designed to support learners from beginner to advanced levels.
+
+Features:
+• Structured lessons for English vocabulary and expressions.
+• Grammar explanations with examples and practice.
+• Reading, listening, writing, and pronunciation exercises.
+• Quizzes and varied review activities.
+• Review of vocabulary and questions that need more practice.
+• Track your learning progress, points, and study days.
+• Save progress on your device, with optional cloud synchronization when signed in.
+• Guest mode is available without creating an account.
+• Core lessons can be available offline after the app files have loaded once; some services may still require an internet connection.
+
+English Diploma is a learning aid and does not provide an accredited academic certificate.
+
+Listing notes:
+- Developer display name proposed: English Diploma
+- Package ID to preserve: com.englishdiploma.app
+- Privacy policy URL after GitHub Pages deployment:
+  https://mohamed552204993-rgb.github.io/English-Diploma-/privacy-policy.html
+- Account deletion URL after deployment:
+  https://mohamed552204993-rgb.github.io/English-Diploma-/account-deletion.html
+- Do not submit until the app also provides an in-app account deletion initiation path for users who created accounts, and the account deletion flow has been tested.
+- Store screenshots must be genuine captures from the running app. Do not use mockups as screenshots.
