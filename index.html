@@ -11049,7 +11049,12 @@ window.render=render;
 (function(){
   'use strict';
   function isGrammar(){
-    return !!(window.R && R.view === 'grammar');
+    /* R is a top-level lexical constant, not window.R. Detect the actual grammar screen
+       from its own lesson markers so the cleanup works in every grammar renderer. */
+    var page=document.getElementById('page');
+    if(!page) return false;
+    if(page.querySelector('#pg')) return true;
+    return /شرح القاعدة|متى أستخدم هذه القاعدة|اختبار القاعدة|كل القواعد/.test(page.textContent || '');
   }
   function removeExplanationControl(root){
     if(!isGrammar() || !root || !root.querySelectorAll) return;
