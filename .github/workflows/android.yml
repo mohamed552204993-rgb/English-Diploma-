@@ -6,6 +6,7 @@ on:
     branches:
       - capacitor-build
       - feature/optional-foundations-20261128
+      - apk-build-v44-20261208
   workflow_dispatch:
 
 jobs:
