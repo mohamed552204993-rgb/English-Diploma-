@@ -9815,7 +9815,7 @@ window.syncPanel=function(){
 /* ---------- التشغيل الأول ---------- */
 (function boot(){
   var flow='';try{flow=sessionStorage.getItem(KF)||''}catch(e){}
-  if(flow==='recovery'&&hasSess()){openGate('reset',false);return}
+  if(flow==='recovery'){try{sessionStorage.removeItem(KF)}catch(e){} if(!hasSess())openGate('welcome',false);return}
   if(flow.indexOf('err:')===0){
     try{sessionStorage.removeItem(KF)}catch(e){}
     if(!hasSess()){openGate('welcome',false);msg('انتهت صلاحية الرابط أو استُخدم من قبل. سجّل الدخول، أو اطلب رابطاً جديداً من «نسيت كلمة المرور».')}
