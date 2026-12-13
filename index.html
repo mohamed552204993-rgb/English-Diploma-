@@ -9444,19 +9444,15 @@ render=function(){
 
       <!-- 1) الشاشة الترحيبية: ثلاثة خيارات -->
       <div class="gt-view" data-v="welcome">
-        <button class="gt-btn gt-pri" type="button" data-go="login">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3.5 7.5 12 13l8.5-5.5"/></svg>
-          تسجيل الدخول بالبريد الإلكتروني
-        </button>
-        <button class="gt-btn gt-sec" type="button" data-go="signup">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="8" r="4"/><path d="M2.5 20c.6-3.6 3.6-5.5 7.5-5.5 1.6 0 3 .3 4.2.9M18 14v6M15 17h6"/></svg>
-          إنشاء حساب جديد
+        <button class="gt-btn gt-pri" type="button" id="gtGoogle">
+          <span aria-hidden="true" style="font-weight:800;font-size:18px;line-height:1">G</span>
+          المتابعة باستخدام Google
         </button>
         <button class="gt-btn gt-ghost" type="button" id="gtGuest">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c.8-4 4-6 8-6s7.2 2 8 6"/></svg>
           الدخول كضيف
         </button>
-        <p class="gt-note">جرّب التطبيق بدون حساب. أنشئ حساباً لحفظ تقدمك ومزامنته بين أجهزتك.</p>
+        <p class="gt-note">سجّل الدخول بحساب Google لحفظ تقدمك ومزامنته بين أجهزتك، أو جرّب التطبيق كضيف.</p>
       </div>
 
       <!-- 2) تسجيل الدخول بالبريد وكلمة المرور -->
@@ -9540,7 +9536,7 @@ render=function(){
         <li><b class="y">★</b><span>عند إنشاء حساب لاحقاً ننقل تقدمك الحالي إلى حسابك بأمان، ويُزامَن بين أجهزتك.</span></li>
       </ul>
       <button class="gt-btn gt-pri" type="button" id="gsContinue">متابعة كضيف</button>
-      <button class="gt-btn gt-sec" type="button" id="gsSignup">إنشاء حساب بدلاً من ذلك</button>
+      <button class="gt-btn gt-sec" type="button" id="gsSignup">المتابعة باستخدام Google</button>
     </div>
   </div>
 </div>
@@ -9548,7 +9544,7 @@ render=function(){
 <script id="gateJs">
 (function(){
 'use strict';
-/* بوابة الدخول: شاشة ترحيب + بريد/كلمة مرور + إنشاء حساب + تأكيد + استعادة + ضيف.
+/* بوابة الدخول: حساب Google فقط أو الدخول كضيف. تتم إدارة الهوية وكلمة المرور عبر Google.
    تعتمد على طبقة Supabase الموجودة (REST بدون SDK، والمفتاح العام anon فقط). */
 var KS='dipl-en-sess',KG='dipl-en-guest',KB='dipl-en-guest-backup',KU='dipl-en-user',KF='dipl-en-flow';
 var $=function(s,r){return (r||document).querySelector(s)};
@@ -9770,7 +9766,13 @@ $('#vfBack').addEventListener('click',function(){go(ctx.vtype==='signup'?'signup
 $('#fgHave').addEventListener('click',function(){openVerify('recovery',true)});
 $('#vfCode').addEventListener('input',function(e){e.target.value=digits(e.target.value).slice(0,8)});
 $('#gtX').addEventListener('click',closeGate);
-chip.addEventListener('click',function(){openGate('signup',true)});
+$('#gtGoogle').addEventListener('click',function(){
+  var c=cfg();
+  if(!c){msg('خدمة الحسابات غير مهيأة حالياً.');return;}
+  var target=c.url.replace(/\/$/,'')+'/auth/v1/authorize?provider=google&redirect_to='+encodeURIComponent(redirect());
+  location.assign(target);
+});
+chip.addEventListener('click',function(){openGate('welcome',true)});
 /* الضيف: شرح واضح ثم متابعة */
 $('#gtGuest').addEventListener('click',function(){sheet.hidden=false;setTimeout(function(){$('#gsContinue').focus({preventScroll:true})},50)});
 $('#gsContinue').addEventListener('click',function(){set(KG,'1');closeGate();toastS('دخلت كضيف. تقدمك محفوظ على هذا الجهاز.')});
@@ -9798,22 +9800,14 @@ window.syncPanel=function(){
     if(!s){
       b.append(h('p',{},'أنت تتعلّم كضيف: تقدمك محفوظ على هذا الجهاز فقط.'),
         h('p',{class:'note'},'أنشئ حساباً لحفظ تقدمك ومزامنته بين أجهزتك. ننقل تقدمك الحالي إلى حسابك دون فقدانه أو تكراره.'),
-        grid(h('button',{class:'pri',onclick:function(){closeM();openGate('signup',true)}},'إنشاء حساب'),h('button',{onclick:function(){closeM();openGate('login',true)}},'تسجيل الدخول')));
+        grid(h('button',{class:'pri',onclick:function(){closeM();openGate('welcome',true)}},'إنشاء حساب'),h('button',{onclick:function(){closeM();openGate('welcome',true)}},'تسجيل الدخول')));
       return;
     }
-    var w=who(),p1=h('input',{class:'tin',type:'password',dir:'ltr',placeholder:'كلمة المرور الجديدة (8 أحرف على الأقل)',autocomplete:'new-password'}),p2=h('input',{class:'tin',type:'password',dir:'ltr',placeholder:'أعد كتابتها',autocomplete:'new-password'});
+    var w=who();
     b.append(h('p',{},'الحساب: '+(w.name?w.name+' · ':'')+w.email),
       h('p',{class:'note'},'آخر مزامنة: '+(get('dipl-en-lastsync')||'لم تتم بعد')),
       h('p',{class:'note'},(window.__p2?window.__p2.statusText():'')),
       grid(h('button',{class:'pri',onclick:function(){sbPush(false)}},'مزامنة الآن')),
-      h('h4',{},'تغيير كلمة المرور'),p1,p2,
-      grid(h('button',{onclick:async function(){
-        if(p1.value.length<8){toastS('كلمة المرور قصيرة (8 أحرف على الأقل)');return}
-        if(p1.value!==p2.value){toastS('كلمتا المرور غير متطابقتين');return}
-        try{var r=await sbReq('/auth/v1/user',{method:'PUT',body:JSON.stringify({password:p1.value})});var j={};try{j=await r.json()}catch(e){}
-          if(r.ok){p1.value='';p2.value='';toastS('تم تغيير كلمة المرور ✅')}else toastS(explain({status:r.status,j:j},'reset'))}
-        catch(e){toastS(netMsg(e))}
-      }},'حفظ كلمة المرور')),
       grid(h('button',{onclick:function(){closeM();logout()}},'تسجيل الخروج')));
   });
 };
@@ -9824,11 +9818,11 @@ window.syncPanel=function(){
   if(flow==='recovery'&&hasSess()){openGate('reset',false);return}
   if(flow.indexOf('err:')===0){
     try{sessionStorage.removeItem(KF)}catch(e){}
-    if(!hasSess()){openGate('login',false);msg('انتهت صلاحية الرابط أو استُخدم من قبل. سجّل الدخول، أو اطلب رابطاً جديداً من «نسيت كلمة المرور».')}
+    if(!hasSess()){openGate('welcome',false);msg('انتهت صلاحية الرابط أو استُخدم من قبل. سجّل الدخول، أو اطلب رابطاً جديداً من «نسيت كلمة المرور».')}
     return;
   }
   if(hasSess())return;
-  if(get('dipl-en-expired')&&!get(KG)){openGate('login',false);msg('انتهت جلستك. سجّل الدخول من جديد لمتابعة المزامنة. تقدمك محفوظ على هذا الجهاز.','info');return}
+  if(get('dipl-en-expired')&&!get(KG)){openGate('welcome',false);msg('انتهت جلستك. تابع باستخدام Google لمتابعة المزامنة. تقدمك محفوظ على هذا الجهاز.','info');return}
   if(get(KG)){refreshChip();return}
   openGate('welcome',false);
 })();
