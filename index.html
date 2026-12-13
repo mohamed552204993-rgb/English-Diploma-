@@ -9776,7 +9776,7 @@ chip.addEventListener('click',function(){openGate('welcome',true)});
 /* الضيف: شرح واضح ثم متابعة */
 $('#gtGuest').addEventListener('click',function(){sheet.hidden=false;setTimeout(function(){$('#gsContinue').focus({preventScroll:true})},50)});
 $('#gsContinue').addEventListener('click',function(){set(KG,'1');closeGate();toastS('دخلت كضيف. تقدمك محفوظ على هذا الجهاز.')});
-$('#gsSignup').addEventListener('click',function(){sheet.hidden=true;go('signup')});
+$('#gsSignup').addEventListener('click',function(){sheet.hidden=true;go('welcome')});
 sheet.addEventListener('click',function(e){if(e.target===sheet)sheet.hidden=true});
 gate.addEventListener('keydown',function(e){
   if(e.key==='Escape'){if(!sheet.hidden){sheet.hidden=true;return}if(ctx.closable)closeGate();return}
